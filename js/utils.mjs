@@ -34,15 +34,6 @@ const requireFromString = (src) => {
 };
 
 /**
- * Checks whether the provided module position exists.
- * @param {string} position - Candidate module position.
- * @returns {boolean} True when the position is known.
- */
-const moduleHasValidPosition = (position) => {
-	return getModulePositions().includes(position);
-};
-
-/**
  * Discovers module positions from index.html and caches them.
  * @returns {Array<string>} Discovered module positions.
  */
@@ -264,4 +255,4 @@ const validateModulePositions = (data) => {
 	Log.info(styleText("green", "Your modules structure configuration doesn't contain errors :)"));
 };
 
-export { loadConfig, getModulePositions, moduleHasValidPosition, ConfigError };
+export { loadConfig, getModulePositions, ConfigError };

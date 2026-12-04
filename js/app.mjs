@@ -7,7 +7,7 @@ import { Agent, setGlobalDispatcher } from "undici";
 import packageJson from "../package.json" with { type: "json" };
 import Log from "./logger.js";
 import Server from "./server.mjs";
-import { ConfigError, loadConfig, getModulePositions, moduleHasValidPosition } from "./utils.mjs";
+import { ConfigError, loadConfig, getModulePositions } from "./utils.mjs";
 import { getEnvVarsAsObj } from "#server_functions";
 // global absolute root path
 global.root_path = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -250,7 +250,8 @@ class App {
 			// Keep a copy of the redacted config to later verify module secret permissions
 			global.configRedacted = configObj.redactedConf;
 			const config = global.config;
-			writeBrowserConfig(config.basePath, getModulePositions());
+			const modulePositions = getModulePositions();
+			writeBrowserConfig(config.basePath, modulePositions);
 
 			global.defaultModulesDir = config.defaultModulesDir;
 			const defaultModulesPath = path.resolve(`${global.root_path}/${global.defaultModulesDir}/defaultmodules`);
@@ -277,7 +278,7 @@ class App {
 			for (const module of config.modules) {
 				if (module.disabled) continue;
 				if (module.module) {
-					if (moduleHasValidPosition(module.position) || typeof (module.position) === "undefined") {
+					if (modulePositions.includes(module.position) || typeof (module.position) === "undefined") {
 						// Only add this module to be loaded if it is not a duplicate (repeated instance of the same module)
 						if (!modules.includes(module.module)) {
 							modules.push(module.module);
