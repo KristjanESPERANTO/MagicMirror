@@ -43,7 +43,11 @@ export default NodeHelper.create({
 			new URL(url);
 		} catch (error) {
 			Log.error("Malformed calendar url: ", url, error);
-			this.sendSocketNotification("CALENDAR_ERROR", { id: identifier, error_type: "MODULE_ERROR_MALFORMED_URL" });
+			this.sendSocketNotification("CALENDAR_ERROR", {
+				id: identifier,
+				url,
+				error_type: "MODULE_ERROR_MALFORMED_URL"
+			});
 			return;
 		}
 

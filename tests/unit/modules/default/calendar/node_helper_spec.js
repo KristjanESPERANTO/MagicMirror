@@ -8,7 +8,7 @@ vi.mock("logger", () => ({
 	default: { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }));
 
-const fetchers = [];
+const fetchers = vi.hoisted(() => []);
 vi.mock("../../../../../defaultmodules/calendar/calendarfetcher.js", () => ({
 	CalendarFetcher: class {
 		constructor (url) {
@@ -43,7 +43,7 @@ beforeEach(() => {
 describe("calendar node_helper errors", () => {
 	it("addresses the malformed url error to the requesting module", () => {
 		helper.createFetcher("not a url", 60000, [], 10, 365, null, false, false, "calendar_1");
-		expect(helper.sendSocketNotification).toHaveBeenCalledWith("CALENDAR_ERROR", { id: "calendar_1", error_type: "MODULE_ERROR_MALFORMED_URL" });
+		expect(helper.sendSocketNotification).toHaveBeenCalledWith("CALENDAR_ERROR", { id: "calendar_1", url: "not a url", error_type: "MODULE_ERROR_MALFORMED_URL" });
 	});
 
 	it("addresses the missing fetcher error to the requesting module and calendar", () => {
