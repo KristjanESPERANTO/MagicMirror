@@ -109,6 +109,7 @@ Module.register("calendar", {
 
 		// clear data holder before start
 		this.calendarData = {};
+		this.calendarErrors = {};
 
 		// indicate no data available yet
 		this.loaded = false;
@@ -292,7 +293,6 @@ Module.register("calendar", {
 		const events = this.createEventList(true);
 		const wrapper = document.createElement("table");
 		wrapper.className = this.config.tableClass;
-
 		if (this.shouldShowError(events)) {
 			wrapper.innerHTML = this.translate("MODULE_CONFIG_ERROR", { MODULE_NAME: this.name, ERROR: Object.values(this.errors)[0] });
 			wrapper.className = `${this.config.tableClass} dimmed`;
