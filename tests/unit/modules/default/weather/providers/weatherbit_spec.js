@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest
 import currentData from "../../../../../mocks/weather_weatherbit.json" with { type: "json" };
 import forecastData from "../../../../../mocks/weather_weatherbit_forecast.json" with { type: "json" };
 import hourlyData from "../../../../../mocks/weather_weatherbit_hourly.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const WEATHERBIT_CURRENT_URL = "https://api.weatherbit.io/v2.0/current*";
 const WEATHERBIT_FORECAST_URL = "https://api.weatherbit.io/v2.0/forecast/daily*";
@@ -92,6 +93,7 @@ describe("WeatherbitProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(result.temperature).toBe(1);
 			expect(result.windSpeed).toBe(1.5);

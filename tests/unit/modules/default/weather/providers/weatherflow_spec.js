@@ -6,8 +6,8 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
-
 import weatherflowData from "../../../../../mocks/weather_weatherflow.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const WEATHERFLOW_URL = "https://swd.weatherflow.com/swd/rest/better_forecast*";
 
@@ -82,6 +82,7 @@ describe("WeatherFlowProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(result.temperature).toBe(16);
 			expect(result.humidity).toBe(28);

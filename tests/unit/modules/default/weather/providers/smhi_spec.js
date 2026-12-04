@@ -9,8 +9,8 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
-
 import smhiData from "../../../../../mocks/weather_smhi.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 let server;
 
@@ -106,6 +106,7 @@ describe("SMHIProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(typeof result.temperature).toBe("number");
 			expect(typeof result.windSpeed).toBe("number");

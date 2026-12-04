@@ -9,6 +9,7 @@ import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
 import currentFixture from "../../../../../mocks/weather_brightsky_current.json" with { type: "json" };
 import weatherFixture from "../../../../../mocks/weather_brightsky_weather.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const BRIGHTSKY_CURRENT_URL = "https://api.brightsky.dev/current_weather";
 const BRIGHTSKY_WEATHER_URL = "https://api.brightsky.dev/weather";
@@ -60,7 +61,9 @@ const fetchOnce = async (provider) => {
 	});
 	await provider.initialize();
 	provider.start();
-	return dataPromise;
+	const weatherData = await dataPromise;
+	expectFiniteTemperatureFields(weatherData);
+	return weatherData;
 };
 
 let server;

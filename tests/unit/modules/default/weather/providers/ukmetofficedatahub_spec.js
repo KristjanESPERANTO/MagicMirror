@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest
 
 import hourlyData from "../../../../../mocks/weather_ukmetoffice.json" with { type: "json" };
 import dailyData from "../../../../../mocks/weather_ukmetoffice_daily.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const UKMETOFFICE_HOURLY_URL = "https://data.hub.api.metoffice.gov.uk/sitespecific/v0/point/hourly*";
 const UKMETOFFICE_THREE_HOURLY_URL = "https://data.hub.api.metoffice.gov.uk/sitespecific/v0/point/three-hourly*";
@@ -215,6 +216,7 @@ describe("UKMetOfficeDataHubProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(result.temperature).toBeDefined();
 			expect(result.feelsLikeTemp).toBe(0);

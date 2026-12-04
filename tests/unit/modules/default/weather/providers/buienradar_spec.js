@@ -7,6 +7,7 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const BUIENRADAR_URL = "https://forecast.buienradar.nl/2.0/forecast/*";
 
@@ -134,6 +135,7 @@ describe("BuienradarProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(provider.locationName).toBe("Rotterdam");
 			expect(typeof result.temperature).toBe("number");
 			expect(result.humidity).toBe(80);

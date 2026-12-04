@@ -13,6 +13,7 @@ import stationsData from "../../../../../mocks/weather_weathergov_stations.json"
 import currentData from "../../../../../mocks/weather_weathergov_current.json" with { type: "json" };
 import forecastData from "../../../../../mocks/weather_weathergov_forecast.json" with { type: "json" };
 import hourlyData from "../../../../../mocks/weather_weathergov_hourly.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const WEATHERGOV_POINTS_URL = "https://api.weather.gov/points/*";
 const WEATHERGOV_STATIONS_URL = "https://api.weather.gov/gridpoints/*/stations";
@@ -147,6 +148,7 @@ describe("WeatherGovProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(result.temperature).toBe(-1);
 			expect(result.windSpeed).toBe(0);
