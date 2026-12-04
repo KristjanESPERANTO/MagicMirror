@@ -12,6 +12,21 @@ import { getEnvVarsAsObj } from "#server_functions";
 // global absolute root path
 global.root_path = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+const writeBrowserConfig = (basePath, modulePositions) => {
+	try {
+		const cfg = `globalThis.config = { basePath: "${basePath}"};`;
+		fs.writeFileSync(path.join(global.root_path, "config/basepath.js"), cfg, "utf-8");
+	} catch (error) {
+		Log.error(`Could not write config/basepath.js file: ${error.message}`);
+	}
+
+	try {
+		fs.writeFileSync(path.join(global.root_path, "js/positions.js"), `const modulePositions=${JSON.stringify(modulePositions)};\nglobalThis.modulePositions = modulePositions;`, "utf-8");
+	} catch (error) {
+		Log.error(`Could not write js/positions.js with the discovered module positions: ${error.message}`);
+	}
+};
+
 // common timeout value, provide environment override in case
 const fetch_timeout = process.env.mmFetchTimeout !== undefined ? process.env.mmFetchTimeout : 30000;
 
@@ -235,6 +250,7 @@ class App {
 			// Keep a copy of the redacted config to later verify module secret permissions
 			global.configRedacted = configObj.redactedConf;
 			const config = global.config;
+			writeBrowserConfig(config.basePath, getModulePositions());
 
 			global.defaultModulesDir = config.defaultModulesDir;
 			const defaultModulesPath = path.resolve(`${global.root_path}/${global.defaultModulesDir}/defaultmodules`);
@@ -256,9 +272,6 @@ class App {
 					Log.warn("WARNING! Your custom css file is currently located in the css folder. Please move it to the config folder!");
 				}
 			}
-
-			// get the used module positions
-			getModulePositions();
 
 			const modules = [];
 			for (const module of config.modules) {
