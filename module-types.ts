@@ -1,6 +1,6 @@
-type ModuleProperties = {
+export type ModuleProperties = {
   defaults?: object;
-  [key: string]: any;
+  [key: string]: unknown;
   start?(): void;
   getScripts?(): string[];
   getStyles?(): string[];
@@ -9,26 +9,45 @@ type ModuleProperties = {
   getHeader?(): string;
   getTemplate?(): string;
   getTemplateData?(): object;
-  notificationReceived?(notification: string, payload: any, sender: object): void;
+  notificationReceived?(notification: string, payload: unknown, sender: object): void;
   nunjucksEnvironment?(): void;
-  socketNotificationReceived?(notification: string, payload: any): void;
+  socketNotificationReceived?(notification: string, payload: unknown): void;
   suspend?(): void;
   resume?(): void;
 };
 
-export declare const Module: {
-  register(moduleName: string, moduleProperties: ModuleProperties): void;
-};
-
-export declare const Log: {
-  info(message?: any, ...optionalParams: any[]): void;
-  log(message?: any, ...optionalParams: any[]): void;
-  error(message?: any, ...optionalParams: any[]): void;
-  warn(message?: any, ...optionalParams: any[]): void;
-  group(groupTitle?: string, ...optionalParams: any[]): void;
-  groupCollapsed(groupTitle?: string, ...optionalParams: any[]): void;
+export type Logger = {
+  debug(message?: unknown, ...optionalParams: unknown[]): void;
+  info(message?: unknown, ...optionalParams: unknown[]): void;
+  log(message?: unknown, ...optionalParams: unknown[]): void;
+  error(message?: unknown, ...optionalParams: unknown[]): void;
+  warn(message?: unknown, ...optionalParams: unknown[]): void;
+  group(groupTitle?: unknown, ...optionalParams: unknown[]): void;
+  groupCollapsed(groupTitle?: unknown, ...optionalParams: unknown[]): void;
   groupEnd(): void;
   time(timerName?: string): void;
   timeEnd(timerName?: string): void;
   timeStamp(timerName?: string): void;
+  setLogLevel(level?: string[]): void;
 };
+
+declare global {
+  class Module {
+    [key: string]: any;
+    static register(moduleName: string, moduleProperties: ModuleProperties): void;
+  }
+
+  var Log: Logger;
+  var MM: {
+    init(): Promise<void>;
+    modulesStarted(moduleObjects: Module[]): void;
+    getModules(): Module[];
+    sendNotification(notification: string, payload: unknown, sender: Module): void;
+    updateDom(module: Module, updateOptions?: object | number): Promise<void>;
+    hideModule(module: Module, speed: number, callback: () => void, options?: object): void;
+    showModule(module: Module, speed: number, callback: () => void, options?: object): void;
+    getAvailableModulePositions: string[];
+  };
+}
+
+export {};
