@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import { loadEnvFile } from "node:process";
 import { styleText } from "node:util";
 import Module from "node:module";
@@ -8,6 +9,8 @@ import Log from "./logger.js";
 import defaults from "./defaults.mjs";
 import { clock as deprecatedClock, configs as deprecatedConfigs } from "./deprecated.mjs";
 import { getConfigFilePath } from "#server_functions";
+
+const require = Module.createRequire(import.meta.url);
 
 const modulePositions = []; // will get list from index.html
 const regionRegEx = /"region ([^"]*)/i;
@@ -32,6 +35,52 @@ const requireFromString = (src) => {
 	m._compile(src, "");
 	return m.exports;
 };
+
+const mergeModuleConfig = (defaults, config, deep = false) => {
+	if (!deep) {
+		return { ...defaults, ...config };
+	}
+
+	const result = { ...defaults };
+	for (const [key, value] of Object.entries(config ?? {})) {
+		const defaultValue = result[key];
+		const canDeepMerge = defaultValue?.constructor === Object && value?.constructor === Object;
+		result[key] = canDeepMerge ? mergeModuleConfig(defaultValue, value, true) : value;
+	}
+
+	return result;
+};
+
+const loadModuleDefaults = (moduleName, defaultModulesDir, foreignModulesDir) => {
+	const moduleDirectories = [
+		defaultModulesDir || "defaultmodules",
+		foreignModulesDir || "modules"
+	];
+
+	for (const directory of moduleDirectories) {
+		const modulePath = path.join(global.root_path, directory, moduleName);
+		const defaultsPath = path.join(modulePath, "defaults.mjs");
+		if (fs.existsSync(defaultsPath)) {
+			const defaults = require(defaultsPath);
+			return defaults.default ?? defaults;
+		}
+	}
+
+	Log.warn(`Module ${moduleName} does not load its configuration from the server. Extract its defaults to defaults.mjs.`);
+	return {};
+};
+
+const resolveModuleConfigs = (config) => ({
+	...config,
+	modules: (config.modules ?? []).map((moduleConfig) => ({
+		...moduleConfig,
+		config: mergeModuleConfig(
+			loadModuleDefaults(moduleConfig.module, config.defaultModulesDir, config.foreignModulesDir),
+			moduleConfig.config,
+			moduleConfig.configDeepMerge === true
+		)
+	}))
+});
 
 /**
  * Checks whether the provided module position exists.
@@ -163,15 +212,19 @@ const loadConfig = () => {
 			}
 		});
 		checkConfigSyntax(configFilename, configContentFull);
+		const redactedConfig = requireFromString(configContentRedacted);
+		const fullConfig = requireFromString(configContentFull);
+		const rawRedactedConf = Object.assign({}, defaults, redactedConfig);
+		const rawFullConf = Object.assign({}, defaults, fullConfig);
+		validateModulePositions(rawFullConf);
 		const configObj = {
-			redactedConf: Object.assign({}, defaults, requireFromString(configContentRedacted)),
-			fullConf: Object.assign({}, defaults, requireFromString(configContentFull))
+			redactedConf: resolveModuleConfigs(rawRedactedConf),
+			fullConf: resolveModuleConfigs(rawFullConf)
 		};
 
 		if (Object.keys(configObj.fullConf).length === 0) {
 			Log.error("WARNING! Config file appears empty, maybe missing module.exports last line?");
 		}
-		validateModulePositions(configObj.fullConf);
 		checkDeprecatedOptions(configObj.fullConf);
 
 		try {
@@ -288,4 +341,4 @@ const validateModulePositions = (data) => {
 	Log.info(styleText("green", "Your modules structure configuration doesn't contain errors :)"));
 };
 
-export { loadConfig, getModulePositions, moduleHasValidPosition, ConfigError };
+export { loadConfig, resolveModuleConfigs, getModulePositions, moduleHasValidPosition, ConfigError };
