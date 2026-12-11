@@ -70,6 +70,7 @@ export default defineConfig([
 			"import-x/newline-after-import": "error",
 			"import-x/first": "error",
 			"import-x/order": "error",
+			"jsdoc/require-jsdoc": ["warn", { require: { MethodDefinition: true } }],
 			"max-lines-per-function": ["warn", 400],
 			"no-global-assign": "off",
 			"no-param-reassign": "error",
