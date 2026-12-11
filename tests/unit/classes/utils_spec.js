@@ -1,5 +1,6 @@
 import fs from "node:fs";
-import { ConfigError, loadConfig } from "../../../js/utils.mjs";
+import path from "node:path";
+import { ConfigError, getModulePositions, loadConfig } from "../../../js/utils.mjs";
 import Log from "../../../js/logger.js";
 
 const loadConfigWithModules = (modules) => {
@@ -35,8 +36,8 @@ describe("utils", () => {
 		originalReadFileSync = fs.readFileSync;
 
 		vi.spyOn(fs, "readFileSync").mockImplementation((fileName, ...args) => {
-			if (fileName === "index.html") {
-				return "<div class=\"region top_bar\"></div>\n<div class=\"region lower_third\"></div>";
+			if (fileName === path.resolve(import.meta.dirname, "../../../index.html")) {
+				return "<div class=\"region top bar\"></div><div class=\"region lower third\"></div>\n<div class=\"region top bar\"></div>";
 			}
 
 			return originalReadFileSync.call(fs, fileName, ...args);
@@ -61,6 +62,12 @@ describe("utils", () => {
 			]);
 		}).not.toThrow();
 		expect(Log.error).not.toHaveBeenCalled();
+		expect(fs.writeFileSync).not.toHaveBeenCalled();
+	});
+
+	it("returns unique module positions in layout order without writing files", () => {
+		expect(getModulePositions()).toEqual(["top_bar", "lower_third"]);
+		expect(fs.writeFileSync).not.toHaveBeenCalled();
 	});
 
 	it("keeps config __dirname relative to the process working directory", () => {
