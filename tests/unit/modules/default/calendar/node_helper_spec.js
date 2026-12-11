@@ -22,7 +22,7 @@ vi.mock("../../../../../defaultmodules/calendar/calendarfetcher.js", () => ({
 			this.errorCallback = callback;
 		}
 
-		fetchCalendar () {}
+		fetchCalendar = vi.fn();
 
 		isTransientError (errorInfo) {
 			return errorInfo.transient === true;
@@ -36,7 +36,7 @@ const URL_A = "https://a.example/cal.ics";
 
 beforeEach(() => {
 	fetchers.length = 0;
-	helper.fetchers = [];
+	helper.fetchers = new Map();
 	helper.sendSocketNotification = vi.fn();
 });
 
@@ -61,5 +61,15 @@ describe("calendar node_helper errors", () => {
 		helper.createFetcher(URL_A, 60000, [], 10, 365, null, false, false, "calendar_1");
 		fetchers[0].errorCallback(fetchers[0], { transient: false, translationKey: "MODULE_ERROR_NO_CONNECTION" });
 		expect(helper.sendSocketNotification).toHaveBeenCalledWith("CALENDAR_ERROR", { id: "calendar_1", url: URL_A, error_type: "MODULE_ERROR_NO_CONNECTION" });
+	});
+
+	it("stores and fetches calendar fetchers by Map key", () => {
+		const identifier = "__proto__";
+		helper.createFetcher(URL_A, 60000, [], 10, 365, null, false, false, identifier);
+
+		expect(helper.fetchers).toBeInstanceOf(Map);
+		expect(helper.fetchers.size).toBe(1);
+		helper.socketNotificationReceived("FETCH_CALENDAR", { id: identifier, url: URL_A });
+		expect(fetchers[0].fetchCalendar).toHaveBeenCalledTimes(2);
 	});
 });
