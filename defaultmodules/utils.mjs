@@ -1,7 +1,15 @@
 /**
+ * @typedef {object} TimeConfig
+ * @property {string|null} [timezone] Timezone used to format the time.
+ * @property {number} [timeFormat] 12-hour or 24-hour time format.
+ * @property {boolean} [showPeriod] Whether to show the period indicator.
+ * @property {boolean} [showPeriodUpper] Whether to uppercase the period indicator.
+ */
+
+/**
  * Format the time according to the config
- * @param {object} config The config of the module
- * @param {object} time time to format
+ * @param {TimeConfig} config The config of the module
+ * @param {moment.MomentInput} time time to format
  * @returns {string} The formatted time string
  */
 const formatTime = (config, time) => {
