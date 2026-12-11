@@ -6,6 +6,7 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const WEATHER_API_URL = "https://api.weatherapi.com/v1/forecast.json*";
 
@@ -207,6 +208,7 @@ describe("WeatherAPIProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(result.temperature).toBe(-2.5);
 			expect(result.feelsLikeTemp).toBe(-7.1);

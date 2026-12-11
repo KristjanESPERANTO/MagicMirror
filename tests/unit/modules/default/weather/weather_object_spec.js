@@ -40,8 +40,8 @@ describe("WeatherObject", () => {
 	});
 
 	it("should return an already defined feelsLike info", () => {
-		weatherobject.feelsLikeTemp = "feelsLikeTempValue";
-		expect(weatherobject.feelsLike()).toBe("feelsLikeTempValue");
+		weatherobject.feelsLikeTemp = 7.5;
+		expect(weatherobject.feelsLike()).toBe(7.5);
 	});
 
 	it("should preserve a provider's zero feels-like temperature", () => {
@@ -54,7 +54,7 @@ describe("WeatherObject", () => {
 		expect(current.feelsLike()).toBe(0);
 	});
 
-	it.each([null, undefined, NaN])("should calculate a fallback for %s", (feelsLikeTemp) => {
+	it.each([null, undefined, NaN, Infinity, "7.5"])("should calculate a fallback for %s", (feelsLikeTemp) => {
 		const current = Object.assign(new WeatherObject(), {
 			temperature: 12,
 			windSpeed: 0,

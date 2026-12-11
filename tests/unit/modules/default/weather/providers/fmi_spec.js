@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const FMI_WFS_PATTERN = "https://opendata.fmi.fi/wfs";
 
@@ -644,6 +645,7 @@ describe("FMIProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(Array.isArray(result)).toBe(true);
 			expect(result).toHaveLength(1);
 			expect(result[0].date).toEqual(new Date("2026-09-20T09:00:00Z"));
