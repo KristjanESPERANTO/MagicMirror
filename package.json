@@ -72,7 +72,8 @@
 		"test:spelling": "cspell . --gitignore",
 		"test:ui": "vitest --ui",
 		"test:unit": "vitest run tests/unit",
-		"test:watch": "vitest"
+		"test:watch": "vitest",
+		"typecheck": "tsc -p jsconfig.json --noEmit --checkJs"
 	},
 	"lint-staged": {
 		"*": [
@@ -125,6 +126,7 @@
 		"playwright": "^1.65.1",
 		"prettier": "^3.10.1",
 		"prettier-plugin-jinja-template": "^2.2.0",
+		"typescript": "^6.0.3",
 		"vitest": "^5.1.0"
 	},
 	"optionalDependencies": {
