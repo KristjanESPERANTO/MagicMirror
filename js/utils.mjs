@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import { loadEnvFile } from "node:process";
 import { styleText } from "node:util";
 import Module from "node:module";
@@ -9,9 +10,9 @@ import defaults from "./defaults.mjs";
 import { clock as deprecatedClock, configs as deprecatedConfigs } from "./deprecated.mjs";
 import { getConfigFilePath } from "#server_functions";
 
-const modulePositions = []; // will get list from index.html
-const regionRegEx = /"region ([^"]*)/i;
-const indexFileName = "index.html";
+let modulePositions;
+const regionRegEx = /"region (?<region>[^"\r\n]*)"/gi;
+const indexHtmlPath = path.join(import.meta.dirname, "..", "index.html");
 const linter = new Linter();
 
 class ConfigError extends Error {
@@ -46,26 +47,15 @@ const moduleHasValidPosition = (position) => {
  * @returns {Array<string>} Discovered module positions.
  */
 const getModulePositions = () => {
-	// if not already discovered
-	if (modulePositions.length === 0) {
-		// get the lines of the index.html
-		const lines = fs.readFileSync(indexFileName).toString().split("\n");
-		// loop thru the lines
-		lines.forEach((line) => {
-			// run the regex on each line
-			const results = regionRegEx.exec(line);
-			// if the regex returned something
-			if (results && results.length > 0) {
-				// get the position parts and replace space with underscore
-				const positionName = results[1].replace(" ", "_");
-				// add it to the list only if not already present (avoid duplicates)
-				if (!modulePositions.includes(positionName)) {
-					modulePositions.push(positionName);
-				}
-			}
-		});
+	if (modulePositions === undefined) {
+		const html = fs.readFileSync(indexHtmlPath, "utf-8");
+		const positions = new Set();
+		for (const match of html.matchAll(regionRegEx)) {
+			const region = match.groups.region;
+			positions.add(region.replace(" ", "_"));
+		}
+		modulePositions = [...positions];
 	}
-	// return the list to the caller
 	return modulePositions;
 };
 
@@ -183,12 +173,12 @@ const loadConfig = () => {
 
 /**
  * Runs the ESLint checks configured for the config file.
- * @param {string} configFileName - The filename shown in lint messages.
+ * @param {string} configFilePath - The path of the config file being checked.
  * @param {string} configFileContent - The config file content to lint.
  * @throws {ConfigError} When ESLint reports problems.
  */
-const checkConfigSyntax = (configFileName, configFileContent) => {
-	Log.info(`Checking config file ${configFileName} ...`);
+const checkConfigSyntax = (configFilePath, configFileContent) => {
+	Log.info(`Checking config file ${configFilePath} ...`);
 
 	const errors = linter.verify(
 		configFileContent,
@@ -205,7 +195,7 @@ const checkConfigSyntax = (configFileName, configFileContent) => {
 				"no-undef": "error"
 			}
 		},
-		configFileName
+		path.basename(configFilePath)
 	);
 	if (errors.length > 0) {
 		throw new ConfigError(formatConfigSyntaxErrors(errors));
@@ -278,4 +268,4 @@ const validateModulePositions = (data) => {
 	Log.info(styleText("green", "Your modules structure configuration doesn't contain errors :)"));
 };
 
-export { loadConfig, moduleHasValidPosition, ConfigError };
+export { loadConfig, getModulePositions, moduleHasValidPosition, ConfigError };
