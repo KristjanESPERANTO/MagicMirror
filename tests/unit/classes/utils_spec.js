@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { ConfigError, loadConfig } from "../../../js/utils.mjs";
+import { ConfigError, loadConfig, resolveModuleConfigs } from "../../../js/utils.mjs";
 import Log from "../../../js/logger.js";
 
 const loadConfigWithModules = (modules) => {
@@ -113,6 +113,45 @@ describe("utils", () => {
 			} else {
 				global.configuration_file = previousConfigurationFile;
 			}
+		}
+	});
+
+	it("merges extracted module defaults on the server", () => {
+		const originalRootPath = global.root_path;
+		global.root_path = process.cwd();
+
+		try {
+			const config = resolveModuleConfigs({
+				modules: [
+					{
+						module: "updatenotification",
+						configDeepMerge: true,
+						config: {
+							updateInterval: 1000,
+							ignoreModules: ["MMM-Test"]
+						}
+					}
+				]
+			});
+
+			expect(config.modules[0].config.updateInterval).toBe(1000);
+			expect(config.modules[0].config.refreshInterval).toBe(24 * 60 * 60 * 1000);
+			expect(config.modules[0].config.ignoreModules).toEqual(["MMM-Test"]);
+			expect(config.modules[0].config.updates).toEqual([]);
+		} finally {
+			global.root_path = originalRootPath;
+		}
+	});
+
+	it("warns when a module has no server-side defaults", () => {
+		const originalRootPath = global.root_path;
+		global.root_path = process.cwd();
+
+		try {
+			resolveModuleConfigs({ modules: [{ module: "not-migrated" }] });
+			expect(Log.warn).toHaveBeenCalledWith("Module not-migrated does not load its configuration from the server. Extract its defaults to defaults.mjs.");
+		} finally {
+			global.root_path = originalRootPath;
 		}
 	});
 });
