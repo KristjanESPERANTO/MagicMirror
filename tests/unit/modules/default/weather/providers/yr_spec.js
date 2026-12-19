@@ -11,8 +11,8 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from "vitest";
-
 import yrData from "../../../../../mocks/weather_yr.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const YR_FORECAST_URL = "https://api.met.no/weatherapi/locationforecast/**";
 
@@ -132,6 +132,7 @@ describe("YrProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			// With fake time at 21:30, provider selects timeseries[0] (21:00 UTC)
 			expect(result.temperature).toBe(-5.8);
