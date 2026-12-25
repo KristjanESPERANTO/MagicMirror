@@ -97,6 +97,9 @@ Module.register("compliments", {
 		const cronJob = new Cron(cronExpression);
 		const nextRunTime = cronJob.nextRun(adjustedTimestamp);
 
+		// no further run, e.g. a one-time date in the past
+		if (!nextRunTime) return Infinity;
+
 		const secondsDelta = (nextRunTime - adjustedTimestamp) / 1000;
 		return secondsDelta;
 	},
