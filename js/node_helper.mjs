@@ -1,6 +1,11 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
 import express from "express";
 import Log from "logger";
 import { replaceSecretPlaceholder } from "#server_functions";
+
+const require = createRequire(import.meta.url);
 
 /**
  * Check if a config entry belongs to a module. The configured name may include
@@ -91,14 +96,25 @@ class NodeHelper {
 
 	/**
 	 * Return this module's configuration from the server-side config.
-	 * @returns {object} The server module config, or an empty object.
+	 * @returns {object} The merged module config, or an empty object.
 	 */
 	getServerModuleConfig () {
+		const modulePath = this.path || path.join(global.root_path, global.defaultModulesDir || "defaultmodules", this.name);
+		const defaultsPath = path.join(modulePath, "defaults.mjs");
+		let defaults = {};
+
+		if (fs.existsSync(defaultsPath)) {
+			const loadedDefaults = require(defaultsPath);
+			defaults = loadedDefaults.default ?? loadedDefaults;
+		} else {
+			Log.warn(`Module ${this.name} should provide extracted defaults in defaults.mjs.`);
+		}
+
 		const configuredModules = global.config?.modules ?? [];
 		const currentModule = configuredModules.find((configuredModule) => isConfigOfModule(configuredModule, this.name));
 		const serverModuleConfig = currentModule?.config ?? {};
 
-		return serverModuleConfig;
+		return { ...defaults, ...serverModuleConfig };
 	}
 
 	/**
