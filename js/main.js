@@ -10,6 +10,20 @@ import { Translator } from "./translator.js";
 let modules = [];
 
 /**
+ * Get a module header without preventing its content from rendering.
+ * @param {Module} module The module that owns the header.
+ * @returns {string|undefined} The module header or an empty string on error.
+ */
+const getModuleHeader = (module) => {
+	try {
+		return module.getHeader();
+	} catch (error) {
+		Log.error(`Error in module ${module.name} when getting the header:`, error);
+		return "";
+	}
+};
+
+/**
  * Create dom objects for all modules that are configured for a specific position.
  */
 const createDomObjects = async () => {
@@ -40,15 +54,10 @@ const createDomObjects = async () => {
 		wrapper.appendChild(dom);
 
 		const moduleHeader = document.createElement("header");
-		moduleHeader.innerHTML = module.getHeader();
+		moduleHeader.innerHTML = getModuleHeader(module) ?? "";
 		moduleHeader.className = "module-header";
+		moduleHeader.style.display = moduleHeader.innerHTML ? "block" : "none";
 		dom.appendChild(moduleHeader);
-
-		if (typeof module.getHeader() === "undefined" || module.getHeader() !== "") {
-			moduleHeader.style.display = "none;";
-		} else {
-			moduleHeader.style.display = "block;";
-		}
 
 		const moduleContent = document.createElement("div");
 		moduleContent.className = "module-content";
@@ -59,31 +68,29 @@ const createDomObjects = async () => {
 
 	updateWrapperStates();
 
-	// A module that fails to render must not affect the other modules
-	const results = await Promise.allSettled(domCreationPromises);
-	results.forEach((result) => {
-		if (result.status === "rejected") {
-			Log.error(result.reason);
-		}
-	});
-
+	await Promise.all(domCreationPromises);
 	_sendNotification("DOM_OBJECTS_CREATED");
 };
 
 /**
  * Create and render a module DOM, then notify the module.
+ * Errors are logged so that a faulty module does not affect the others.
  * @param {Module} module The module to render.
  * @param {string|null} haveAnimateIn Optional animateIn animation name.
- * @returns {Promise<void>} Resolved when module DOM is created.
+ * @returns {Promise<void>} Resolved when module DOM is created or failed.
  */
 const createModuleDom = async (module, haveAnimateIn) => {
-	if (haveAnimateIn) {
-		await _updateDom(module, { options: { speed: 1000, animate: { in: haveAnimateIn } } }, true);
-	} else {
-		await _updateDom(module, 0);
-	}
+	try {
+		if (haveAnimateIn) {
+			await _updateDom(module, { options: { speed: 1000, animate: { in: haveAnimateIn } } }, true);
+		} else {
+			await _updateDom(module, 0);
+		}
 
-	_sendNotification("MODULE_DOM_CREATED", null, null, module);
+		_sendNotification("MODULE_DOM_CREATED", null, null, module);
+	} catch (error) {
+		Log.error(`Error in module ${module.name} when creating the DOM:`, error);
+	}
 };
 
 /**
@@ -114,7 +121,10 @@ const _sendNotification = (notification, payload, sender, sendTo) => {
 		const module = modules[m];
 		if (module !== sender && (!sendTo || module === sendTo)) {
 			try {
-				module.notificationReceived(notification, payload, sender);
+				// A module may return a promise (async notificationReceived); catch its rejection too.
+				Promise.resolve(module.notificationReceived(notification, payload, sender)).catch((error) => {
+					Log.error(`Error in module ${module.name} when receiving notification ${notification}:`, error);
+				});
 			} catch (error) {
 				Log.error(`Error in module ${module.name} when receiving notification ${notification}:`, error);
 			}
@@ -148,7 +158,7 @@ const _updateDom = async (module, updateOptions, createAnimatedDom = false) => {
 		}
 	}
 
-	const newHeader = module.getHeader();
+	const newHeader = getModuleHeader(module);
 	const newContent = await module.getDom();
 	await updateDomWithContent(module, speed, newHeader, newContent, animateOut, animateIn, createAnimatedDom);
 };
