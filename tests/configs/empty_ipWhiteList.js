@@ -1,4 +1,5 @@
 const config = require(`${process.cwd()}/tests/configs/default.js`).configFactory({
+	address: "0.0.0.0",
 	ipWhitelist: [],
 	port: 8282,
 	allowedOrigins: ["https://mirror.example"]
