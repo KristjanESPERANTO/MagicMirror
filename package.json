@@ -73,7 +73,8 @@
 		"test:ui": "vitest --ui",
 		"test:unit": "vitest run tests/unit",
 		"test:watch": "vitest",
-		"typecheck": "tsc -p jsconfig.json --noEmit --checkJs"
+		"typecheck": "tsc -p jsconfig.json --noEmit --checkJs",
+		"typecheck:production": "tsc -p jsconfig.production.json --noEmit"
 	},
 	"lint-staged": {
 		"*": [
