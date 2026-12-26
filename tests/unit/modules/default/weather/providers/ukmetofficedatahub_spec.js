@@ -191,6 +191,14 @@ describe("UKMetOfficeDataHubProvider", () => {
 				lon: -0.12,
 				type: "current"
 			});
+			const zeroData = JSON.parse(JSON.stringify(hourlyData));
+			zeroData.features[0].properties.timeSeries = [
+				{
+					...zeroData.features[0].properties.timeSeries[0],
+					time: "2000-01-01T00:00Z",
+					feelsLikeTemperature: 0
+				}
+			];
 
 			const dataPromise = new Promise((resolve) => {
 				provider.setCallbacks(resolve, vi.fn());
@@ -198,7 +206,7 @@ describe("UKMetOfficeDataHubProvider", () => {
 
 			server.use(
 				http.get(UKMETOFFICE_HOURLY_URL, () => {
-					return HttpResponse.json(hourlyData);
+					return HttpResponse.json(zeroData);
 				})
 			);
 
@@ -209,6 +217,7 @@ describe("UKMetOfficeDataHubProvider", () => {
 
 			expect(result).toBeDefined();
 			expect(result.temperature).toBeDefined();
+			expect(result.feelsLikeTemp).toBe(0);
 			expect(result.windSpeed).toBeDefined();
 			expect(result.humidity).toBeDefined();
 			expect(result.weatherType).not.toBeNull();
@@ -276,6 +285,8 @@ describe("UKMetOfficeDataHubProvider", () => {
 				lon: -0.12,
 				type: "forecast"
 			});
+			const zeroData = JSON.parse(JSON.stringify(dailyData));
+			zeroData.features[0].properties.timeSeries[0].dayMaxFeelsLikeTemp = 0;
 
 			const dataPromise = new Promise((resolve) => {
 				provider.setCallbacks(resolve, vi.fn());
@@ -283,7 +294,7 @@ describe("UKMetOfficeDataHubProvider", () => {
 
 			server.use(
 				http.get(UKMETOFFICE_DAILY_URL, () => {
-					return HttpResponse.json(withFutureDailyTimes(dailyData));
+					return HttpResponse.json(withFutureDailyTimes(zeroData));
 				})
 			);
 
@@ -297,6 +308,7 @@ describe("UKMetOfficeDataHubProvider", () => {
 
 			const day = result[0];
 			expect(day).toHaveProperty("date");
+			expect(day.feelsLikeTemp).toBe(0);
 			expect(day).toHaveProperty("minTemperature");
 			expect(day).toHaveProperty("maxTemperature");
 			expect(day).toHaveProperty("weatherType");
@@ -311,6 +323,8 @@ describe("UKMetOfficeDataHubProvider", () => {
 				lon: -0.12,
 				type: "hourly"
 			});
+			const zeroData = JSON.parse(JSON.stringify(hourlyData));
+			zeroData.features[0].properties.timeSeries[0].feelsLikeTemp = 0;
 
 			const dataPromise = new Promise((resolve) => {
 				provider.setCallbacks(resolve, vi.fn());
@@ -318,7 +332,7 @@ describe("UKMetOfficeDataHubProvider", () => {
 
 			server.use(
 				http.get(UKMETOFFICE_THREE_HOURLY_URL, () => {
-					return HttpResponse.json(hourlyData);
+					return HttpResponse.json(zeroData);
 				})
 			);
 
@@ -332,6 +346,7 @@ describe("UKMetOfficeDataHubProvider", () => {
 
 			const hour = result[0];
 			expect(hour).toHaveProperty("date");
+			expect(hour.feelsLikeTemp).toBe(0);
 			expect(hour).toHaveProperty("temperature");
 			expect(hour).toHaveProperty("windSpeed");
 			expect(hour).toHaveProperty("weatherType");
