@@ -108,23 +108,26 @@ const CalendarUtils = {
 			if (typeof transform === "object") {
 				if (typeof transform.search !== "undefined" && transform.search !== "" && typeof transform.replace !== "undefined") {
 					const regParts = transform.search.match(/^\/(.+)\/([gim]*)$/);
-					let needle = new RegExp(transform.search, "g");
-					if (regParts) {
-						// the parsed pattern is a regexp with flags.
-						needle = new RegExp(regParts[1], regParts[2]);
-					}
+					const hasYearMatchGroup = typeof transform.yearmatchgroup !== "undefined" && transform.yearmatchgroup !== "";
+					const needle = regParts
+						? new RegExp(regParts[1], regParts[2])
+						: hasYearMatchGroup ? new RegExp(transform.search, "g") : null;
 
 					let replacement = transform.replace;
-					if (typeof transform.yearmatchgroup !== "undefined" && transform.yearmatchgroup !== "") {
+					if (hasYearMatchGroup) {
 						// Only the first match is used. matchAll() would throw for a "/.../" search without the g flag.
-						const yearmatch = new RegExp(needle.source, needle.flags.replace("g", "")).exec(title);
+						const yearmatch = needle
+							? new RegExp(needle.source, needle.flags.replace("g", "")).exec(title)
+							: null;
 						if (yearmatch && yearmatch.length >= transform.yearmatchgroup + 1 && yearmatch[transform.yearmatchgroup] * 1 >= 1900) {
 							const calcage = new Date().getFullYear() - yearmatch[transform.yearmatchgroup] * 1;
 							const searchstr = `$${transform.yearmatchgroup}`;
 							replacement = replacement.replace(searchstr, calcage);
 						}
 					}
-					transformedTitle = transformedTitle.replace(needle, replacement);
+					transformedTitle = needle
+						? transformedTitle.replace(needle, replacement)
+						: transformedTitle.replaceAll(transform.search, replacement);
 				}
 			}
 		}
