@@ -25,7 +25,7 @@
 			"url": "https://github.com/MagicMirrorOrg/MagicMirror/graphs/contributors"
 		}
 	],
-	"type": "commonjs",
+	"type": "module",
 	"imports": {
 		"#server_functions": {
 			"default": "./js/server_functions.mjs"
