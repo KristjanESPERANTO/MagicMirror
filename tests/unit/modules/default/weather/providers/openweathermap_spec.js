@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest
 import onecallData from "../../../../../mocks/weather_owm_onecall.json" with { type: "json" };
 import currentData from "../../../../../mocks/weather_owm_current.json" with { type: "json" };
 import forecastData from "../../../../../mocks/weather_owm_forecast.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 let server;
 
@@ -102,6 +103,7 @@ describe("OpenWeatherMapProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result.temperature).toBe(-0.27);
 			expect(result.windSpeed).toBe(3.09);
 			expect(result.windFromDirection).toBe(220);

@@ -7,8 +7,8 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
-
 import pirateweatherData from "../../../../../mocks/weather_pirateweather.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const PIRATEWEATHER_URL = "https://api.pirateweather.net/forecast/*";
 
@@ -89,6 +89,7 @@ describe("PirateweatherProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(result.temperature).toBe(-0.26);
 			expect(result.feelsLikeTemp).toBe(-4.77);

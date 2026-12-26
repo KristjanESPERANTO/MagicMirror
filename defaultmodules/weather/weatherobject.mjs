@@ -88,7 +88,7 @@ class WeatherObject {
 	 * @returns {number} The feels-like temperature in degrees Celsius.
 	 */
 	feelsLike () {
-		if (this.feelsLikeTemp || this.feelsLikeTemp === 0) {
+		if (Number.isFinite(this.feelsLikeTemp)) {
 			return this.feelsLikeTemp;
 		}
 		return WeatherUtils.calculateFeelsLike(this.temperature, this.windSpeed, this.humidity);

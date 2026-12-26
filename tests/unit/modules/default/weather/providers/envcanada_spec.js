@@ -11,6 +11,7 @@ import { fileURLToPath } from "url";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const indexHTML = fs.readFileSync(path.join(__dirname, "../../../../../mocks/weather_envcanada_index.html"), "utf-8");
@@ -118,6 +119,7 @@ describe("EnvCanadaProvider", () => {
 
 			const result = await dataPromise;
 
+			expectFiniteTemperatureFields(result);
 			expect(result).toBeDefined();
 			expect(result.temperature).toBe(-20.3);
 			expect(result.windSpeed).toBeCloseTo(5.28, 1); // 19 km/h -> m/s
