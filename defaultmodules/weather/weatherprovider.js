@@ -1,5 +1,5 @@
 import Log from "logger";
-import HTTPFetcher from "../../js/http_fetcher.mjs";
+import HTTPFetcher from "#http_fetcher";
 
 /**
  * Base class for server-side weather providers.

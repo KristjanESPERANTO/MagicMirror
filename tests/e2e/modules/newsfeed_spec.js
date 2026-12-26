@@ -328,13 +328,19 @@ describe("Newsfeed secret URLs", () => {
 });
 
 describe("Newsfeed module located in config directory", () => {
+	const copyDir = `${global.root_path}/config/newsfeed`;
+
 	beforeAll(() => {
-		fs.cpSync(`${global.root_path}/${global.defaultModulesDir}/newsfeed`, `${global.root_path}/config/newsfeed`, { recursive: true });
+		// Start from an empty folder so files of an older copy cannot shadow the new ones.
+		fs.rmSync(copyDir, { recursive: true, force: true });
+		fs.cpSync(`${global.root_path}/${global.defaultModulesDir}/newsfeed`, copyDir, { recursive: true });
 		process.env.MM_MODULES_DIR = "config";
 	});
 
 	afterAll(async () => {
 		await helpers.stopApplication();
+		fs.rmSync(copyDir, { recursive: true, force: true });
+		delete process.env.MM_MODULES_DIR;
 	});
 
 	runTests();

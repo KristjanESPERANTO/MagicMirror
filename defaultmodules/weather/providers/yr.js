@@ -1,7 +1,7 @@
 import Log from "logger";
 import { formatTimezoneOffset, getDateString, validateCoordinates } from "../provider-utils.js";
 import WeatherProvider from "../weatherprovider.js";
-import HTTPFetcher from "../../../js/http_fetcher.mjs";
+import HTTPFetcher from "#http_fetcher";
 
 /**
  * Weather provider for Yr.no (Norwegian Meteorological Institute).

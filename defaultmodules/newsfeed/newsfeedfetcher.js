@@ -2,8 +2,8 @@ import stream from "node:stream";
 import FeedParser from "feedparser";
 import iconv from "iconv-lite";
 import Log from "logger";
-import HTTPFetcher from "../../js/http_fetcher.mjs";
 import { normalizeFeedItem } from "./feeditem.js";
+import HTTPFetcher from "#http_fetcher";
 
 // The complete set of basic formatting tags users are allowed to opt into via the
 // `allowedBasicHtmlTags` config option. These are inline emphasis / line-break tags that
