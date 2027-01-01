@@ -8,6 +8,8 @@
 		"target": "es2022",
 		// Use Node's ESM/CommonJS rules to resolve modules and determine their format.
 		"module": "nodenext",
+		// Limit checks to project JavaScript and use declaration files for dependencies.
+		"maxNodeModuleJsDepth": 0,
 		// Full JavaScript type-checking is not practical across the project yet.
 		"checkJs": false
 	},
