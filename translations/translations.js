@@ -50,7 +50,3 @@ const translations = {
 };
 
 globalThis.translations = translations;
-
-if (typeof module !== "undefined") {
-	module.exports = translations;
-}
