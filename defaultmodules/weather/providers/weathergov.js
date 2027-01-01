@@ -1,7 +1,7 @@
 import Log from "logger";
 import { getSunTimes, isDayTime, getDateString, convertKmhToMs, cardinalToDegrees } from "../provider-utils.js";
 import WeatherProvider from "../weatherprovider.js";
-import HTTPFetcher from "../../../js/http_fetcher.mjs";
+import HTTPFetcher from "#http_fetcher";
 
 /**
  * Weather provider for Weather.gov (US National Weather Service).

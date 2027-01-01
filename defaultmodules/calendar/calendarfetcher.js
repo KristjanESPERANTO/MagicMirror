@@ -1,7 +1,7 @@
 import { async as icalAsync } from "node-ical";
 import Log from "logger";
-import HTTPFetcher from "../../js/http_fetcher.mjs";
 import { CalendarFetcherUtils } from "./calendarfetcherutils.js";
+import HTTPFetcher from "#http_fetcher";
 
 /**
  * CalendarFetcher - Fetches and parses iCal calendar data
