@@ -175,9 +175,8 @@ Module.register("compliments", {
 			// check if this could be a cron type entry
 			if (this.isCronEntry(entry)) {
 				try {
-					// check if we are in the time range for the cron entry
+					// Croner validates the expression and finds its next run.
 					if (this.getSecondsUntilNextCronRun(entry, now.set("seconds", 0).toDate()) <= 1) {
-						// if so, use its notice entries
 						Array.prototype.push.apply(date_compliments, this.config.compliments[entry]);
 					}
 				} catch {
