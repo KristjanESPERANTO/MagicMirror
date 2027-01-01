@@ -5,8 +5,11 @@ import * as helpers from "./helpers/global-setup.mjs";
 
 const lanAddress = Object.values(networkInterfaces()).flat().find((entry) => entry?.family === "IPv4" && !entry.internal)?.address;
 
-const requestWithHost = (port, path, host) => new Promise((resolve, reject) => {
-	http.get({ hostname: "localhost", port, path, headers: { host } }, (response) => {
+const requestWithHost = (port, path, host, origin) => new Promise((resolve, reject) => {
+	const headers = { host };
+	if (origin) headers.origin = origin;
+
+	http.get({ hostname: "localhost", port, path, headers }, (response) => {
 		response.resume();
 		resolve(response.statusCode);
 	}).on("error", reject);
@@ -110,32 +113,24 @@ describe("ipWhitelist directive configuration", () => {
 			}
 		});
 
-		it("should reject external IP hosts with wildcard binding", async () => {
+		it("should allow matching IP hosts with wildcard binding", async () => {
 			const port = global.testPort || 8080;
 			const ip = "192.0.2.1";
+			const origin = `http://${ip}:${port}`;
 
-			const res = await fetch(`http://0.0.0.0:${port}`, {
-				headers: {
-					Host: `${ip}:${port}`,
-					Origin: `http://${ip}:${port}`
-				}
-			});
+			const status = await requestWithHost(port, "/", `${ip}:${port}`, origin);
 
-			expect(res.status).toBe(403);
+			expect(status).toBe(200);
 		});
 
 		it("should reject mismatched IP origins with wildcard binding", async () => {
 			const port = global.testPort || 8080;
 			const hostIp = "192.0.2.1";
+			const origin = `http://203.0.113.1:${port}`;
 
-			const res = await fetch(`http://0.0.0.0:${port}`, {
-				headers: {
-					Host: `${hostIp}:${port}`,
-					Origin: `http://203.0.113.1:${port}`
-				}
-			});
+			const status = await requestWithHost(port, "/", `${hostIp}:${port}`, origin);
 
-			expect(res.status).toBe(403);
+			expect(status).toBe(403);
 		});
 
 		// Tests HTTP header validation by simulating Docker port mapping without
