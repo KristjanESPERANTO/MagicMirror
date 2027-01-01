@@ -1,5 +1,5 @@
 import Log from "logger";
-import { getSunTimes, isDayTime, getDateString, convertKmhToMs, cardinalToDegrees } from "../provider-utils.js";
+import { getDaylight, getDateString, convertKmhToMs, cardinalToDegrees } from "../provider-utils.js";
 import WeatherProvider from "../weatherprovider.js";
 import HTTPFetcher from "../../../js/http_fetcher.mjs";
 
@@ -291,12 +291,10 @@ class WeatherGovProvider extends WeatherProvider {
 		}
 
 		// Calculate sunrise/sunset (not provided by weather.gov)
-		const { sunrise, sunset, alwaysDown } = getSunTimes(current.date, this.config.lat, this.config.lon);
+		const { sunrise, sunset, isDay } = getDaylight(current.date, this.config.lat, this.config.lon);
 		current.sunrise = sunrise;
 		current.sunset = sunset;
 
-		// Determine if daytime
-		const isDay = isDayTime(current.date, current.sunrise, current.sunset, alwaysDown, this.config.lat, this.config.lon);
 		current.weatherType = this.#convertWeatherType(currentWeatherData.textDescription, isDay);
 
 		return current;

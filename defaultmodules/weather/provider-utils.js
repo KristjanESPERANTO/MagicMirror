@@ -46,50 +46,30 @@ const applyTimezoneOffset = (date, offsetMinutes) => {
 };
 
 /**
- * Get sunrise and sunset times for a given date and location
- * @param {Date} date - The date to calculate for
- * @param {number} lat - Latitude
- * @param {number} lon - Longitude
- * @returns {object} Object with sunrise and sunset Date objects (null when the sun does not rise or set that day),
- * and alwaysUp / alwaysDown flags for polar day / polar night
+ * Get sun times and daylight state for a date and location.
+ * @param {Date} date - The date/time to check.
+ * @param {number} lat - Latitude.
+ * @param {number} lon - Longitude.
+ * @returns {{sunrise: Date|null, sunset: Date|null, isDay: boolean}} Sun times and daylight state.
  */
-const getSunTimes = (date, lat, lon) => {
+const getDaylight = (date, lat, lon) => {
 	const sunTimes = getTimes(date, lat, lon);
-	return {
-		sunrise: sunTimes.sunrise,
-		sunset: sunTimes.sunset,
-		alwaysUp: sunTimes.alwaysUp === true,
-		alwaysDown: sunTimes.alwaysDown === true
-	};
-};
-
-/**
- * Check if a given time is during daylight hours
- * @param {Date} date - The date/time to check
- * @param {Date} sunrise - Sunrise time
- * @param {Date} sunset - Sunset time
- * @param {boolean|number} [alwaysDownOrLat] - Polar night flag, or latitude when the flag is omitted
- * @param {number} [latOrLon] - Latitude if the polar night flag is given; otherwise longitude
- * @param {number} [lon] - Longitude if the polar night flag is given
- * @returns {boolean} True if during daylight hours
- */
-const isDayTime = (date, sunrise, sunset, alwaysDownOrLat = false, latOrLon, lon) => {
-	const alwaysDown = typeof alwaysDownOrLat === "boolean" ? alwaysDownOrLat : false;
-	const lat = typeof alwaysDownOrLat === "boolean" ? latOrLon : alwaysDownOrLat;
-	const longitude = typeof alwaysDownOrLat === "boolean" ? lon : latOrLon;
-
-	if (alwaysDown) {
-		return false; // Polar night: no sunrise and no sunset, but no daylight either
-	}
+	const { sunrise, sunset } = sunTimes;
 	const hasSunrise = sunrise instanceof Date && Number.isFinite(sunrise.getTime());
 	const hasSunset = sunset instanceof Date && Number.isFinite(sunset.getTime());
-	if (hasSunrise || hasSunset) {
-		return (!hasSunrise || date >= sunrise) && (!hasSunset || date < sunset);
+	let isDay;
+
+	if (sunTimes.alwaysUp === true) {
+		isDay = true;
+	} else if (sunTimes.alwaysDown === true) {
+		isDay = false;
+	} else if (hasSunrise || hasSunset) {
+		isDay = (!hasSunrise || date >= sunrise) && (!hasSunset || date < sunset);
+	} else {
+		isDay = getPosition(date, lat, lon).altitude > 0;
 	}
-	if (Number.isFinite(lat) && Number.isFinite(longitude)) {
-		return getPosition(date, lat, longitude).altitude > 0;
-	}
-	return true; // Default to day if times unavailable
+
+	return { sunrise, sunset, isDay };
 };
 
 /**
@@ -173,8 +153,7 @@ const validateAndRoundCoordinates = (config, maxDecimals = 4) => {
 export {
 	convertWeatherType,
 	applyTimezoneOffset,
-	getSunTimes,
-	isDayTime,
+	getDaylight,
 	formatTimezoneOffset,
 	getDateString,
 	convertKmhToMs,

@@ -1,5 +1,5 @@
 import Log from "logger";
-import { getSunTimes } from "../provider-utils.js";
+import { getDaylight } from "../provider-utils.js";
 import WeatherProvider from "../weatherprovider.js";
 
 /**
@@ -178,7 +178,7 @@ class UkMetOfficeDataHubProvider extends WeatherProvider {
 				};
 
 				// Calculate sunrise/sunset using SunCalc
-				const { sunrise, sunset } = getSunTimes(now, this.config.lat, this.config.lon);
+				const { sunrise, sunset } = getDaylight(now, this.config.lat, this.config.lon);
 				current.sunrise = sunrise;
 				current.sunset = sunset;
 
@@ -204,7 +204,7 @@ class UkMetOfficeDataHubProvider extends WeatherProvider {
 			sunset: null
 		};
 
-		const { sunrise, sunset } = getSunTimes(now, this.config.lat, this.config.lon);
+		const { sunrise, sunset } = getDaylight(now, this.config.lat, this.config.lon);
 		current.sunrise = sunrise;
 		current.sunset = sunset;
 

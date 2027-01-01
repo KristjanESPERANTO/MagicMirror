@@ -1,5 +1,5 @@
 import Log from "logger";
-import { getSunTimes, isDayTime, validateAndRoundCoordinates } from "../provider-utils.js";
+import { getDaylight, validateAndRoundCoordinates } from "../provider-utils.js";
 import WeatherProvider from "../weatherprovider.js";
 
 /**
@@ -211,8 +211,7 @@ class SMHIProvider extends WeatherProvider {
 	 */
 	#convertWeatherDataToObject (weatherData, coordinates) {
 		const date = new Date(weatherData.time);
-		const { sunrise, sunset, alwaysDown } = getSunTimes(date, coordinates.lat, coordinates.lon);
-		const isDay = isDayTime(date, sunrise, sunset, alwaysDown, coordinates.lat, coordinates.lon);
+		const { sunrise, sunset, isDay } = getDaylight(date, coordinates.lat, coordinates.lon);
 
 		const current = {
 			date: date,
@@ -301,9 +300,7 @@ class SMHIProvider extends WeatherProvider {
 				result.push(currentWeather);
 			}
 
-			// Track weather types during daytime
-			const { sunrise: daySunrise, sunset: daySunset, alwaysDown } = getSunTimes(objDate, coordinates.lat, coordinates.lon);
-			const isDay = isDayTime(objDate, daySunrise, daySunset, alwaysDown, coordinates.lat, coordinates.lon);
+			const { isDay } = getDaylight(objDate, coordinates.lat, coordinates.lon);
 
 			if (isDay) {
 				dayWeatherTypes.push(weatherObject.weatherType);

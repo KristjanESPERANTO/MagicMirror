@@ -115,16 +115,17 @@ describe("Weather provider utils tests", () => {
 		});
 	});
 
-	describe("getSunTimes", () => {
-		it("should return sunrise and sunset times", () => {
-			const date = new Date("2026-06-21T12:00:00Z"); // Summer solstice
+	describe("getDaylight", () => {
+		it("should return sun times and daylight state", () => {
+			const date = new Date("2026-06-21T12:00:00Z");
 			const lat = 52.52; // Berlin
 			const lon = 13.405;
 
-			const result = providerUtils.getSunTimes(date, lat, lon);
+			const result = providerUtils.getDaylight(date, lat, lon);
 
 			expect(result).toHaveProperty("sunrise");
 			expect(result).toHaveProperty("sunset");
+			expect(result.isDay).toBe(true);
 			expect(result.sunrise).toBeInstanceOf(Date);
 			expect(result.sunset).toBeInstanceOf(Date);
 			expect(result.sunrise.getTime()).toBeLessThan(result.sunset.getTime());
@@ -134,97 +135,59 @@ describe("Weather provider utils tests", () => {
 			const date = new Date("2026-06-21T12:00:00Z");
 
 			// London
-			const london = providerUtils.getSunTimes(date, 51.5074, -0.1278);
+			const london = providerUtils.getDaylight(date, 51.5074, -0.1278);
 			// Tokyo
-			const tokyo = providerUtils.getSunTimes(date, 35.6762, 139.6503);
+			const tokyo = providerUtils.getDaylight(date, 35.6762, 139.6503);
 
 			expect(london.sunrise.getTime()).not.toBe(tokyo.sunrise.getTime());
 		});
 
-		it("should flag polar day and polar night", () => {
-			// Kiruna, Sweden: midnight sun in June, no sunrise in late December
-			const polarDay = providerUtils.getSunTimes(new Date("2026-06-21T22:00:00Z"), 67.8558, 20.2253);
-			const polarNight = providerUtils.getSunTimes(new Date("2026-12-21T10:00:00Z"), 67.8558, 20.2253);
+		it("should return false outside daylight hours", () => {
+			const beforeSunrise = providerUtils.getDaylight(new Date("2026-02-02T03:00:00Z"), 52.52, 13.405);
+			const afterSunset = providerUtils.getDaylight(new Date("2026-02-02T20:00:00Z"), 52.52, 13.405);
 
-			expect(polarDay).toMatchObject({ sunrise: null, sunset: null, alwaysUp: true, alwaysDown: false });
-			expect(polarNight).toMatchObject({ sunrise: null, sunset: null, alwaysUp: false, alwaysDown: true });
+			expect(beforeSunrise.isDay).toBe(false);
+			expect(afterSunset.isDay).toBe(false);
 		});
 
-		it("should not flag ordinary days as polar", () => {
-			const result = providerUtils.getSunTimes(new Date("2026-06-21T12:00:00Z"), 52.52, 13.405);
-
-			expect(result.alwaysUp).toBe(false);
-			expect(result.alwaysDown).toBe(false);
-		});
-	});
-
-	describe("isDayTime", () => {
-		it("should return true when time is between sunrise and sunset", () => {
-			const sunrise = new Date("2026-02-02T07:00:00Z");
-			const sunset = new Date("2026-02-02T17:00:00Z");
+		it("should include sunrise and exclude sunset", () => {
+			const lat = 52.52;
+			const lon = 13.405;
 			const noon = new Date("2026-02-02T12:00:00Z");
+			const { sunrise, sunset } = providerUtils.getDaylight(noon, lat, lon);
 
-			expect(providerUtils.isDayTime(noon, sunrise, sunset)).toBe(true);
+			expect(providerUtils.getDaylight(sunrise, lat, lon).isDay).toBe(true);
+			expect(providerUtils.getDaylight(sunset, lat, lon).isDay).toBe(false);
 		});
 
-		it("should return false when time is before sunrise", () => {
-			const sunrise = new Date("2026-02-02T07:00:00Z");
-			const sunset = new Date("2026-02-02T17:00:00Z");
-			const night = new Date("2026-02-02T03:00:00Z");
+		it("should use sunrise when sunset is unavailable", () => {
+			const night = providerUtils.getDaylight(new Date("2026-05-17T22:50:00Z"), 69.65, 18.96);
+			const day = providerUtils.getDaylight(new Date("2026-05-18T22:30:00Z"), 69.65, 18.96);
 
-			expect(providerUtils.isDayTime(night, sunrise, sunset)).toBe(false);
+			expect(day).toMatchObject({ sunrise: expect.any(Date), sunset: null, isDay: true });
+			expect(night).toMatchObject({ sunrise: expect.any(Date), sunset: null, isDay: false });
+			expect(providerUtils.getDaylight(night.sunrise, 69.65, 18.96).isDay).toBe(true);
 		});
 
-		it("should return false when time is after sunset", () => {
-			const sunrise = new Date("2026-02-02T07:00:00Z");
-			const sunset = new Date("2026-02-02T17:00:00Z");
-			const night = new Date("2026-02-02T20:00:00Z");
+		it("should use sunset when sunrise is unavailable", () => {
+			const day = providerUtils.getDaylight(new Date("2026-07-25T22:30:00Z"), 69.65, 18.96);
+			const night = providerUtils.getDaylight(new Date("2026-07-25T22:40:00Z"), 69.65, 18.96);
 
-			expect(providerUtils.isDayTime(night, sunrise, sunset)).toBe(false);
-		});
-
-		it("should return true if sunrise/sunset are null", () => {
-			const noon = new Date("2026-02-02T12:00:00Z");
-			expect(providerUtils.isDayTime(noon, null, null)).toBe(true);
-		});
-
-		it.each([
-			{ time: "2026-05-17T22:50:00Z", missing: "sunset", isDay: false },
-			{ time: "2026-05-18T22:30:00Z", missing: "sunset", isDay: true },
-			{ time: "2026-07-25T22:30:00Z", missing: "sunrise", isDay: true },
-			{ time: "2026-07-25T22:40:00Z", missing: "sunrise", isDay: false }
-		])("should use the available sun time when $missing is missing at $time", ({ time, missing, isDay }) => {
-			const date = new Date(time);
-			const { sunrise, sunset } = providerUtils.getSunTimes(date, 69.65, 18.96);
-
-			expect(missing === "sunrise" ? sunrise : sunset).toBeNull();
-			expect(missing === "sunrise" ? sunset : sunrise).toBeInstanceOf(Date);
-			expect(providerUtils.isDayTime(date, sunrise, sunset, 69.65, 18.96)).toBe(isDay);
-			expect(providerUtils.isDayTime(date, sunrise, sunset, false, 69.65, 18.96)).toBe(isDay);
-		});
-
-		it("should return false during polar night", () => {
-			const date = new Date("2026-12-21T10:00:00Z");
-			const { sunrise, sunset, alwaysDown } = providerUtils.getSunTimes(date, 67.8558, 20.2253);
-
-			expect(providerUtils.isDayTime(date, sunrise, sunset, alwaysDown)).toBe(false);
+			expect(day).toMatchObject({ sunrise: null, sunset: expect.any(Date), isDay: true });
+			expect(night).toMatchObject({ sunrise: null, sunset: expect.any(Date), isDay: false });
+			expect(providerUtils.getDaylight(day.sunset, 69.65, 18.96).isDay).toBe(false);
 		});
 
 		it("should return true during polar day, also at midnight", () => {
-			const date = new Date("2026-06-21T22:00:00Z");
-			const { sunrise, sunset, alwaysDown } = providerUtils.getSunTimes(date, 67.8558, 20.2253);
+			const result = providerUtils.getDaylight(new Date("2026-06-21T22:00:00Z"), 67.8558, 20.2253);
 
-			expect(providerUtils.isDayTime(date, sunrise, sunset, alwaysDown)).toBe(true);
+			expect(result).toMatchObject({ sunrise: null, sunset: null, isDay: true });
 		});
 
-		it("should return false during polar night when sun times are unavailable", () => {
-			const noon = new Date("2026-12-21T11:00:00Z");
-			expect(providerUtils.isDayTime(noon, null, null, 69.65, 18.96)).toBe(false);
-		});
+		it("should return false during polar night", () => {
+			const result = providerUtils.getDaylight(new Date("2026-12-21T11:00:00Z"), 69.65, 18.96);
 
-		it("should return true during polar day when sun times are unavailable", () => {
-			const noon = new Date("2026-06-21T10:00:00Z");
-			expect(providerUtils.isDayTime(noon, null, null, 69.65, 18.96)).toBe(true);
+			expect(result).toMatchObject({ sunrise: null, sunset: null, isDay: false });
 		});
 	});
 

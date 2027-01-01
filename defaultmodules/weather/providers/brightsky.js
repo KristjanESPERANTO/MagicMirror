@@ -1,5 +1,5 @@
 import Log from "logger";
-import { convertKmhToMs, getDateString, getSunTimes, isDayTime, validateAndRoundCoordinates } from "../provider-utils.js";
+import { convertKmhToMs, getDateString, getDaylight, validateAndRoundCoordinates } from "../provider-utils.js";
 import WeatherProvider from "../weatherprovider.js";
 
 // https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api
@@ -173,7 +173,7 @@ class BrightSkyProvider extends WeatherProvider {
 	 */
 	#generateCurrentWeather (record) {
 		const date = new Date(record.timestamp);
-		const { sunrise, sunset } = getSunTimes(date, this.config.lat, this.config.lon);
+		const { sunrise, sunset, isDay } = getDaylight(date, this.config.lat, this.config.lon);
 		const precipitation = record.precipitation_60 ?? record.precipitation_10;
 
 		return {
@@ -184,7 +184,7 @@ class BrightSkyProvider extends WeatherProvider {
 			humidity: record.relative_humidity,
 			windSpeed: this.#toMs(record.wind_speed_60 ?? record.wind_speed_10),
 			windFromDirection: record.wind_direction_60 ?? record.wind_direction_10,
-			weatherType: this.#convertWeatherType(record.icon, isDayTime(date, sunrise, sunset, this.config.lat, this.config.lon)),
+			weatherType: this.#convertWeatherType(record.icon, isDay),
 			precipitationAmount: precipitation,
 			precipitationUnits: precipitation != null ? "mm" : null
 		};
@@ -202,7 +202,7 @@ class BrightSkyProvider extends WeatherProvider {
 			.map((record) => ({ record, date: new Date(record.timestamp) }))
 			.filter(({ date }) => date > now)
 			.map(({ record, date }) => {
-				const { sunrise, sunset } = getSunTimes(date, this.config.lat, this.config.lon);
+				const { sunrise, sunset, isDay } = getDaylight(date, this.config.lat, this.config.lon);
 				return {
 					date,
 					sunrise,
@@ -211,7 +211,7 @@ class BrightSkyProvider extends WeatherProvider {
 					humidity: record.relative_humidity,
 					windSpeed: this.#toMs(record.wind_speed),
 					windFromDirection: record.wind_direction,
-					weatherType: this.#convertWeatherType(record.icon, isDayTime(date, sunrise, sunset, this.config.lat, this.config.lon)),
+					weatherType: this.#convertWeatherType(record.icon, isDay),
 					precipitationAmount: record.precipitation,
 					precipitationUnits: record.precipitation != null ? "mm" : null,
 					precipitationProbability: record.precipitation_probability
@@ -258,9 +258,8 @@ class BrightSkyProvider extends WeatherProvider {
 		const [year, month, day] = key.split("-").map(Number);
 		const date = new Date(year, month - 1, day);
 		const noon = new Date(year, month - 1, day, 12);
-		const { sunrise, sunset } = getSunTimes(noon, this.config.lat, this.config.lon);
-		const daytimeRecords = records.filter((record) => isDayTime(new Date(record.timestamp), sunrise, sunset, this.config.lat, this.config.lon));
-		const dayTime = isDayTime(noon, sunrise, sunset, this.config.lat, this.config.lon);
+		const { sunrise, sunset, isDay } = getDaylight(noon, this.config.lat, this.config.lon);
+		const daytimeRecords = records.filter((record) => getDaylight(new Date(record.timestamp), this.config.lat, this.config.lon).isDay);
 		const precipitation = this.#sum(records, "precipitation");
 		const probabilities = records.map((record) => record.precipitation_probability).filter(Number.isFinite);
 		const windSpeeds = records.map((record) => record.wind_speed).filter(Number.isFinite);
@@ -272,7 +271,7 @@ class BrightSkyProvider extends WeatherProvider {
 			minTemperature: Math.min(...temperatures),
 			maxTemperature: Math.max(...temperatures),
 			temperature: (Math.min(...temperatures) + Math.max(...temperatures)) / 2,
-			weatherType: this.#convertWeatherType(this.#mostFrequentIcon(daytimeRecords.length > 0 ? daytimeRecords : records), dayTime),
+			weatherType: this.#convertWeatherType(this.#mostFrequentIcon(daytimeRecords.length > 0 ? daytimeRecords : records), isDay),
 			windSpeed: windSpeeds.length > 0 ? this.#toMs(Math.max(...windSpeeds)) : null,
 			precipitationAmount: precipitation,
 			precipitationUnits: precipitation != null ? "mm" : null,

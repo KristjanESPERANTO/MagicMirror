@@ -1,5 +1,5 @@
 import Log from "logger";
-import { formatTimezoneOffset, getDateString, getSunTimes, isDayTime, validateAndRoundCoordinates } from "../provider-utils.js";
+import { formatTimezoneOffset, getDateString, getDaylight, validateAndRoundCoordinates } from "../provider-utils.js";
 import WeatherProvider from "../weatherprovider.js";
 import HTTPFetcher from "../../../js/http_fetcher.mjs";
 
@@ -437,8 +437,7 @@ class YrProvider extends WeatherProvider {
 	 * @returns {boolean} True when the time is daytime.
 	 */
 	#isDayTime (date) {
-		const { sunrise, sunset, alwaysDown } = getSunTimes(date, this.config.lat, this.config.lon);
-		return isDayTime(date, sunrise, sunset, alwaysDown);
+		return getDaylight(date, this.config.lat, this.config.lon).isDay;
 	}
 
 	/**
