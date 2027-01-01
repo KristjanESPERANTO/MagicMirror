@@ -228,6 +228,13 @@ describe("Compliments module", () => {
 			expect(complimentsModule.complimentArray()).not.toContain("cron");
 			expect(Log.error).toHaveBeenCalledWith(`[compliments] cron syntax invalid=${JSON.stringify(entry)}`);
 		});
+
+		it("should not use a one-time entry that lies in the past", () => {
+			const entry = "2020-01-01 00:00:00";
+			complimentsModule.config.compliments = { anytime: ["anytime"], [entry]: ["cron"] };
+
+			expect(complimentsModule.complimentArray()).not.toContain("cron");
+		});
 	});
 
 	describe("getRandomCompliment", () => {
