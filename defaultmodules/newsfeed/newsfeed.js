@@ -221,10 +221,10 @@ Module.register("newsfeed", {
 	 * @returns {string} The value of the specified property for the feed.
 	 */
 	getFeedProperty (feed, property) {
-		let res = this.config[property];
+		const configValue = Object.getOwnPropertyDescriptor(this.config, property)?.value;
 		const f = this.getFeedById(feed);
-		if (f && Object.hasOwn(f, property) && f[property] != null) res = f[property];
-		return res;
+		const feedValue = f && Object.getOwnPropertyDescriptor(f, property)?.value;
+		return feedValue != null ? feedValue : configValue;
 	},
 
 	/**
@@ -233,8 +233,7 @@ Module.register("newsfeed", {
 	 */
 	generateFeed (feeds) {
 		let newsItems = [];
-		for (const feed in feeds) {
-			const feedItems = feeds[feed];
+		for (const [feed, feedItems] of Object.entries(feeds)) {
 			if (this.subscribedToFeed(feed)) {
 				for (const item of feedItems) {
 					item.sourceTitle = this.titleForFeed(feed);
