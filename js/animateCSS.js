@@ -124,9 +124,9 @@ const AnimateCSSOut = [
 
 /**
  * Create an animation with Animate CSS
- * @param {string} [element] div element to animate.
- * @param {string} [animation] animation name.
- * @param {number} [animationTime] animation duration.
+ * @param {string} element div element to animate.
+ * @param {string} animation animation name.
+ * @param {number} animationTime animation duration.
  */
 const addAnimateCSS = (element, animation, animationTime) => {
 	const animationName = `animate__${animation}`;
@@ -142,8 +142,8 @@ const addAnimateCSS = (element, animation, animationTime) => {
 
 /**
  * Remove an animation with Animate CSS
- * @param {string} [element] div element to animate.
- * @param {string} [animation] animation name.
+ * @param {string} element div element to animate.
+ * @param {string} animation animation name.
  */
 const removeAnimateCSS = (element, animation) => {
 	const animationName = `animate__${animation}`;
