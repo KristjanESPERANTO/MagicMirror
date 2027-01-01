@@ -3,7 +3,7 @@
 	"compilerOptions": {
 		"allowUmdGlobalAccess": true,
 		"checkJs": true,
-		"types": ["moment-timezone"]
+		"types": ["moment-timezone", "node"]
 	},
-	"files": ["module-types.ts", "js/animateCSS.js", "defaultmodules/utils.mjs"]
+	"files": ["module-types.ts", "js/alias-resolver.d.ts", "js/animateCSS.js", "js/check_config.mjs", "js/logger.d.ts", "js/utils.d.mts", "defaultmodules/utils.mjs"]
 }
