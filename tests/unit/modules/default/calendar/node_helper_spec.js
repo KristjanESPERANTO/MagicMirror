@@ -136,4 +136,14 @@ describe("calendar node_helper", () => {
 		helper.socketNotificationReceived("FETCH_CALENDAR", "0:1");
 		expect(fetcher.fetchCalendar).toHaveBeenCalledTimes(2);
 	});
+
+	it("stores and fetches calendar states by Map key", () => {
+		const calendarId = "__proto__";
+		helper.createFetcher({ calendar: { url: URL_A }, config: {}, calendarId, url: URL_A, aliases: [] });
+
+		expect(helper.calendars).toBeInstanceOf(Map);
+		expect(helper.calendars.size).toBe(1);
+		helper.socketNotificationReceived("FETCH_CALENDAR", calendarId);
+		expect(fetchers[0].fetchCalendar).toHaveBeenCalledTimes(2);
+	});
 });
