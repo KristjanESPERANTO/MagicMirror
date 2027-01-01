@@ -212,7 +212,7 @@ class SMHIProvider extends WeatherProvider {
 	#convertWeatherDataToObject (weatherData, coordinates) {
 		const date = new Date(weatherData.time);
 		const { sunrise, sunset, alwaysDown } = getSunTimes(date, coordinates.lat, coordinates.lon);
-		const isDay = isDayTime(date, sunrise, sunset, alwaysDown);
+		const isDay = isDayTime(date, sunrise, sunset, alwaysDown, coordinates.lat, coordinates.lon);
 
 		const current = {
 			date: date,
@@ -303,7 +303,7 @@ class SMHIProvider extends WeatherProvider {
 
 			// Track weather types during daytime
 			const { sunrise: daySunrise, sunset: daySunset, alwaysDown } = getSunTimes(objDate, coordinates.lat, coordinates.lon);
-			const isDay = isDayTime(objDate, daySunrise, daySunset, alwaysDown);
+			const isDay = isDayTime(objDate, daySunrise, daySunset, alwaysDown, coordinates.lat, coordinates.lon);
 
 			if (isDay) {
 				dayWeatherTypes.push(weatherObject.weatherType);

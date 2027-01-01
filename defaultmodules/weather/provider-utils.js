@@ -2,7 +2,7 @@
  * Shared utility functions for weather providers
  */
 
-import { getTimes } from "suncalc";
+import { getPosition, getTimes } from "suncalc";
 
 /**
  * Convert OpenWeatherMap icon codes to internal weather types
@@ -68,17 +68,28 @@ const getSunTimes = (date, lat, lon) => {
  * @param {Date} date - The date/time to check
  * @param {Date} sunrise - Sunrise time
  * @param {Date} sunset - Sunset time
- * @param {boolean} [alwaysDown] - True when the sun does not rise at all that day (polar night)
+ * @param {boolean|number} [alwaysDownOrLat] - Polar night flag, or latitude when the flag is omitted
+ * @param {number} [latOrLon] - Latitude if the polar night flag is given; otherwise longitude
+ * @param {number} [lon] - Longitude if the polar night flag is given
  * @returns {boolean} True if during daylight hours
  */
-const isDayTime = (date, sunrise, sunset, alwaysDown = false) => {
+const isDayTime = (date, sunrise, sunset, alwaysDownOrLat = false, latOrLon, lon) => {
+	const alwaysDown = typeof alwaysDownOrLat === "boolean" ? alwaysDownOrLat : false;
+	const lat = typeof alwaysDownOrLat === "boolean" ? latOrLon : alwaysDownOrLat;
+	const longitude = typeof alwaysDownOrLat === "boolean" ? lon : latOrLon;
+
 	if (alwaysDown) {
 		return false; // Polar night: no sunrise and no sunset, but no daylight either
 	}
-	if (!sunrise || !sunset) {
-		return true; // Default to day if times unavailable
+	const hasSunrise = sunrise instanceof Date && Number.isFinite(sunrise.getTime());
+	const hasSunset = sunset instanceof Date && Number.isFinite(sunset.getTime());
+	if (hasSunrise || hasSunset) {
+		return (!hasSunrise || date >= sunrise) && (!hasSunset || date < sunset);
 	}
-	return date >= sunrise && date < sunset;
+	if (Number.isFinite(lat) && Number.isFinite(longitude)) {
+		return getPosition(date, lat, longitude).altitude > 0;
+	}
+	return true; // Default to day if times unavailable
 };
 
 /**

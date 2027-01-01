@@ -188,6 +188,21 @@ describe("Weather provider utils tests", () => {
 			expect(providerUtils.isDayTime(noon, null, null)).toBe(true);
 		});
 
+		it.each([
+			{ time: "2026-05-17T22:50:00Z", missing: "sunset", isDay: false },
+			{ time: "2026-05-18T22:30:00Z", missing: "sunset", isDay: true },
+			{ time: "2026-07-25T22:30:00Z", missing: "sunrise", isDay: true },
+			{ time: "2026-07-25T22:40:00Z", missing: "sunrise", isDay: false }
+		])("should use the available sun time when $missing is missing at $time", ({ time, missing, isDay }) => {
+			const date = new Date(time);
+			const { sunrise, sunset } = providerUtils.getSunTimes(date, 69.65, 18.96);
+
+			expect(missing === "sunrise" ? sunrise : sunset).toBeNull();
+			expect(missing === "sunrise" ? sunset : sunrise).toBeInstanceOf(Date);
+			expect(providerUtils.isDayTime(date, sunrise, sunset, 69.65, 18.96)).toBe(isDay);
+			expect(providerUtils.isDayTime(date, sunrise, sunset, false, 69.65, 18.96)).toBe(isDay);
+		});
+
 		it("should return false during polar night", () => {
 			const date = new Date("2026-12-21T10:00:00Z");
 			const { sunrise, sunset, alwaysDown } = providerUtils.getSunTimes(date, 67.8558, 20.2253);
@@ -200,6 +215,16 @@ describe("Weather provider utils tests", () => {
 			const { sunrise, sunset, alwaysDown } = providerUtils.getSunTimes(date, 67.8558, 20.2253);
 
 			expect(providerUtils.isDayTime(date, sunrise, sunset, alwaysDown)).toBe(true);
+		});
+
+		it("should return false during polar night when sun times are unavailable", () => {
+			const noon = new Date("2026-12-21T11:00:00Z");
+			expect(providerUtils.isDayTime(noon, null, null, 69.65, 18.96)).toBe(false);
+		});
+
+		it("should return true during polar day when sun times are unavailable", () => {
+			const noon = new Date("2026-06-21T10:00:00Z");
+			expect(providerUtils.isDayTime(noon, null, null, 69.65, 18.96)).toBe(true);
 		});
 	});
 
