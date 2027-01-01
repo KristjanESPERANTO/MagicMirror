@@ -12,6 +12,7 @@ import { getConfigFilePath } from "#server_functions";
 
 const regionRegEx = /"region (?<region>[^"\r\n]*)"/gi;
 const indexHtmlPath = path.join(import.meta.dirname, "..", "index.html");
+const require = Module.createRequire(import.meta.url);
 const linter = new Linter();
 
 /**
@@ -57,6 +58,59 @@ const requireFromString = (src) => {
 	m._compile(src, "");
 	return m.exports;
 };
+
+const mergeModuleConfig = (defaults, config, deep = false) => {
+	if (!deep) {
+		return { ...defaults, ...config };
+	}
+
+	const result = { ...defaults };
+	for (const [key, value] of Object.entries(config ?? {})) {
+		const defaultValue = result[key];
+		const canDeepMerge = defaultValue?.constructor === Object && value?.constructor === Object;
+		result[key] = canDeepMerge ? mergeModuleConfig(defaultValue, value, true) : value;
+	}
+
+	return result;
+};
+
+const loadModuleDefaults = (moduleName, defaultModulesDir, foreignModulesDir) => {
+	const moduleDirectories = [
+		defaultModulesDir || "defaultmodules",
+		foreignModulesDir || "modules"
+	];
+
+	for (const directory of moduleDirectories) {
+		const modulePath = path.join(global.root_path, directory, moduleName);
+		const defaultsPath = path.join(modulePath, "defaults.mjs");
+		if (fs.existsSync(defaultsPath)) {
+			const defaults = require(defaultsPath);
+			return defaults.default ?? defaults;
+		}
+	}
+
+	Log.warn(`Module ${moduleName} does not load its configuration from the server. Extract its defaults to defaults.mjs.`);
+	return {};
+};
+
+const resolveModuleConfigs = (config) => ({
+	...config,
+	modules: (config.modules ?? []).map((moduleConfig) => ({
+		...moduleConfig,
+		config: mergeModuleConfig(
+			loadModuleDefaults(moduleConfig.module, config.defaultModulesDir, config.foreignModulesDir),
+			moduleConfig.config,
+			moduleConfig.configDeepMerge === true
+		)
+	}))
+});
+
+/**
+ * Checks whether the provided module position exists.
+ * @param {string} position Candidate module position.
+ * @returns {boolean} True when the position is known.
+ */
+const moduleHasValidPosition = (position) => getModulePositions().includes(position);
 
 /**
  * Discovers module positions from index.html.
@@ -170,21 +224,26 @@ const loadConfig = () => {
 			}
 		});
 		checkConfigSyntax(configFilename, configContentFull);
-		const userConfig = requireFromString(configContentFull);
+		const redactedConfig = requireFromString(configContentRedacted);
+		const fullConfig = requireFromString(configContentFull);
+		const rawRedactedConf = Object.assign({}, defaults, redactedConfig);
+		const rawFullConf = Object.assign({}, defaults, fullConfig);
+
+		setEnvVarsInConfig(rawFullConf);
+		setEnvVarsInConfig(rawRedactedConf);
+		rawFullConf.modulePositions = getModulePositions();
+		rawRedactedConf.modulePositions = rawFullConf.modulePositions;
+
+		validateModulePositions(rawFullConf);
+
 		const configObj = {
-			redactedConf: Object.assign({}, defaults, requireFromString(configContentRedacted)),
-			fullConf: Object.assign({}, defaults, userConfig)
+			redactedConf: resolveModuleConfigs(rawRedactedConf),
+			fullConf: resolveModuleConfigs(rawFullConf)
 		};
 
-		if (Object.keys(userConfig ?? {}).length === 0) {
+		if (Object.keys(fullConfig ?? {}).length === 0) {
 			Log.error("WARNING! Config file appears empty, maybe missing module.exports last line?");
 		}
-
-		setEnvVarsInConfig(configObj.fullConf);
-		setEnvVarsInConfig(configObj.redactedConf);
-
-		configObj.fullConf.modulePositions = getModulePositions();
-		configObj.redactedConf.modulePositions = configObj.fullConf.modulePositions;
 
 		validateModulePositions(configObj.fullConf);
 		checkDeprecatedOptions(configObj.fullConf);
@@ -296,4 +355,4 @@ const validateModulePositions = (data) => {
 	Log.info(styleText("green", "Your modules structure configuration doesn't contain errors :)"));
 };
 
-export { loadConfig, getModulePositions, ConfigError };
+export { loadConfig, resolveModuleConfigs, getModulePositions, moduleHasValidPosition, ConfigError };
