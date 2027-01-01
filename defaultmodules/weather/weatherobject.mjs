@@ -92,7 +92,7 @@ class WeatherObject {
 	 * @returns {number|null} The feels-like temperature in degrees Celsius, or null without a temperature.
 	 */
 	feelsLike () {
-		if (this.feelsLikeTemp || this.feelsLikeTemp === 0) {
+		if (Number.isFinite(this.feelsLikeTemp)) {
 			return this.feelsLikeTemp;
 		}
 		if (this.temperature === null || this.temperature === undefined) {

@@ -10,6 +10,8 @@ import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest
 
 import openMeteoData from "../../../../../mocks/weather_openmeteo_current.json" with { type: "json" };
 import openMeteoCurrentWeatherData from "../../../../../mocks/weather_openmeteo_current_weather.json" with { type: "json" };
+import { expectFiniteTemperatureFields } from "../temperature_contract.js";
+
 // Real API returns current + forecast in one response
 const currentData = openMeteoCurrentWeatherData;
 const forecastData = openMeteoData;
@@ -149,6 +151,7 @@ describe("OpenMeteoProvider", () => {
 			const currentHourIndex = currentData.hourly.time.findIndex((time) => time === currentHourUnix);
 
 			expect(result).toBeDefined();
+			expectFiniteTemperatureFields(result);
 			expect(result.temperature).toBe(8.5);
 			expect(result.windSpeed).toBeCloseTo(4.7, 1);
 			expect(result.windFromDirection).toBe(9);
