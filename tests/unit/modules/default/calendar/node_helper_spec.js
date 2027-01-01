@@ -8,7 +8,7 @@ vi.mock("logger", () => ({
 	default: { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }));
 
-const fetchers = [];
+const fetchers = vi.hoisted(() => []);
 vi.mock("../../../../../defaultmodules/calendar/calendarfetcher.js", () => ({
 	CalendarFetcher: class {
 		constructor (url, interval, excludedEvents, maximumEntries, maximumNumberOfDays, auth) {
