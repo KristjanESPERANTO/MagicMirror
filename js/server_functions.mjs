@@ -1,9 +1,8 @@
-import dns from "node:dns";
 import fs from "node:fs";
 import path from "node:path";
-import ipaddr from "ipaddr.js";
 import undici from "undici";
 import Log from "./logger.mjs";
+import { resolvePublicHost } from "./public_ip.mjs";
 
 const startUp = new Date();
 
@@ -48,7 +47,7 @@ const replaceSecretPlaceholder = (input, allowedSecrets) => {
  * @param {string} hostname - The hostname to validate.
  * @returns {Promise<string>} The validated IP address.
  */
-const validateCorsHost = async (hostname) => {
+const validateCorsHost = (hostname) => {
 	const host = hostname.toLowerCase();
 
 	if (host === "localhost") {
@@ -65,15 +64,7 @@ const validateCorsHost = async (hostname) => {
 		throw error;
 	}
 
-	const { address } = await dns.promises.lookup(host);
-	if (ipaddr.process(address).range() !== "unicast") {
-		Log.warn(`SSRF blocked: ${hostname}`);
-		const error = new Error("Forbidden: private or reserved addresses are not allowed");
-		error.statusCode = 403;
-		throw error;
-	}
-
-	return address;
+	return resolvePublicHost(host);
 };
 
 /**

@@ -483,12 +483,26 @@ describe("server_functions tests", () => {
 			expect(response.send).toHaveBeenCalledWith(Buffer.from("redirect-ok"));
 		});
 
+		it.each(["127.0.0.1", "169.254.169.254", "[::1]", "[::7f00:1]", "[::ffff:127.0.0.1]"])("Blocks direct requests to %s", async (hostname) => {
+			await cors({ url: `/cors?url=http://${hostname}:${port}/secret` }, response);
+
+			expect(response.status).toHaveBeenCalledWith(403);
+			expect(response.send).not.toHaveBeenCalled();
+		});
+
 		it.each([
 			{
 				name: "a private DNS result",
 				path: "/redirect-private-domain",
 				config: { cors: "allowAll" },
 				addresses: ["93.184.216.34", "127.0.0.1"],
+				error: "Forbidden: private or reserved addresses are not allowed"
+			},
+			{
+				name: "an IPv4-compatible IPv6 loopback DNS result",
+				path: "/redirect-private-domain",
+				config: { cors: "allowAll" },
+				addresses: ["93.184.216.34", "::7f00:1"],
 				error: "Forbidden: private or reserved addresses are not allowed"
 			},
 			{

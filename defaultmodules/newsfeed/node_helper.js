@@ -1,9 +1,8 @@
-import dns from "node:dns";
-import ipaddr from "ipaddr.js";
 import undici from "undici";
 import NodeHelper from "node_helper";
 import Log from "logger";
 import { getConfiguredModuleEntries } from "../../js/module_config.mjs";
+import { resolvePublicHost } from "../../js/public_ip.mjs";
 import NewsfeedFetcher from "./newsfeedfetcher.js";
 
 const DEFAULT_FEED = { url: "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", encoding: "UTF-8" };
@@ -70,32 +69,37 @@ export default NodeHelper.create({
 				return this.sendSocketNotification("ARTICLE_URL_STATUS", { url, canFrame: false });
 			}
 
-			// 4. DNS lookup + IP range validation
-			const { address, family } = await dns.promises.lookup(parsed.hostname);
-			if (ipaddr.process(address).range() !== "unicast") {
-				Log.warn(`SSRF blocked in checkArticleUrl: ${url}`);
-				return this.sendSocketNotification("ARTICLE_URL_STATUS", { url, canFrame: false });
-			}
-
-			// 5. Pin IP to prevent DNS rebinding
+			// 4. Resolve and validate each connection, including redirect targets
+			const defaultConnector = undici.buildConnector({});
 			const dispatcher = new undici.Agent({
-				connect: {
-					lookup: (_h, _o, cb) => {
-						process.nextTick(() => cb(null, [{ address, family }]));
+				connect: async (options, callback) => {
+					try {
+						const address = await resolvePublicHost(options.hostname);
+						// 5. Pin the validated IP while retaining the hostname for TLS
+						defaultConnector({ ...options, hostname: address, servername: options.servername || options.hostname }, callback);
+					} catch (error) {
+						callback(error, null);
 					}
 				}
 			});
 
-			// 6. Make request with pinned IP
-			const response = await undici.fetch(url, { dispatcher, method: "HEAD" });
-			const xfo = response.headers.get("x-frame-options");
-			const csp = response.headers.get("content-security-policy");
-			const blockedByXFO = xfo && ["deny", "sameorigin"].includes(xfo.toLowerCase().trim());
-			const blockedByCSP = csp && (/frame-ancestors\s+['"]?none['"]?/).test(csp);
+			try {
+				// 6. Request headers, following redirects through the validated connector
+				const response = await undici.fetch(url, { dispatcher, method: "HEAD" });
+				// 7. Check whether framing is blocked by the response headers
+				const xfo = response.headers.get("x-frame-options");
+				const csp = response.headers.get("content-security-policy");
+				const blockedByXFO = xfo && ["deny", "sameorigin"].includes(xfo.toLowerCase().trim());
+				const blockedByCSP = csp && (/frame-ancestors\s+['"]?none['"]?/).test(csp);
 
-			this.sendSocketNotification("ARTICLE_URL_STATUS", { url, canFrame: !blockedByXFO && !blockedByCSP });
-		} catch {
-			this.sendSocketNotification("ARTICLE_URL_STATUS", { url, canFrame: true });
+				this.sendSocketNotification("ARTICLE_URL_STATUS", { url, canFrame: !blockedByXFO && !blockedByCSP });
+			} finally {
+				// 8. Release the connections after the check
+				await dispatcher.destroy();
+			}
+		} catch (error) {
+			// Block rejected addresses; preserve the fallback for other request failures
+			this.sendSocketNotification("ARTICLE_URL_STATUS", { url, canFrame: error.cause?.statusCode !== 403 });
 		}
 	},
 

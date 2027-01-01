@@ -1,5 +1,11 @@
+import dns from "node:dns";
+import http from "node:http";
+import undici from "undici";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import NewsfeedHelper from "../../../../../defaultmodules/newsfeed/node_helper.js";
+import { isPublicIp } from "../../../../../js/public_ip.mjs";
+
+const realBuildConnector = undici.buildConnector.bind(undici);
 
 const mocks = vi.hoisted(() => {
 	const fetcherInstances = [];
@@ -185,5 +191,118 @@ describe("newsfeed node_helper", () => {
 		expect(helper.sendSocketNotification).toHaveBeenCalledWith("NEWSFEED_ERROR", {
 			error_type: "MODULE_ERROR_UNSPECIFIED"
 		});
+	});
+});
+
+describe("public IP validation", () => {
+	it.each([
+		["8.8.8.8", true],
+		["127.0.0.1", false],
+		["169.254.169.254", false],
+		["192.168.1.1", false],
+		["::1", false],
+		["::7f00:1", false],
+		["::a9fe:a9fe", false],
+		["::ac10:fe01", false],
+		["::c0a8:101", false],
+		["::8.8.8.8", false],
+		["::ffff:127.0.0.1", false],
+		["::ffff:8.8.8.8", true],
+		["2606:4700:4700::1111", true]
+	])("classifies %s", (address, allowed) => {
+		expect(isPublicIp(address)).toBe(allowed);
+	});
+});
+
+describe("newsfeed article URL security", () => {
+	let server;
+	let port;
+	let requests;
+	let connectorCalls;
+
+	beforeEach(async () => {
+		requests = [];
+		connectorCalls = [];
+		vi.spyOn(dns.promises, "lookup").mockImplementation((hostname) => Promise.resolve({
+			address: hostname === "internal.test" ? "::7f00:1" : "93.184.216.34",
+			family: hostname === "internal.test" ? 6 : 4
+		}));
+		vi.spyOn(undici, "buildConnector").mockImplementation((connectorOptions) => {
+			const connector = realBuildConnector(connectorOptions);
+			return (options, callback) => {
+				connectorCalls.push(options);
+				connector({ ...options, hostname: "127.0.0.1", servername: null, protocol: "http:", port }, callback);
+			};
+		});
+		server = http.createServer((request, response) => {
+			requests.push(request.url);
+			const redirects = {
+				"/public": `http://second.test:${port}/final`,
+				"/public-frame": `http://second.test:${port}/frame`,
+				"/ipv4": `http://127.0.0.1:${port}/internal`,
+				"/ipv6": `http://[::1]:${port}/internal`,
+				"/link-local": `http://169.254.169.254:${port}/internal`,
+				"/compatible": `http://[::7f00:1]:${port}/internal`,
+				"/private-dns": `http://internal.test:${port}/internal`
+			};
+			if (redirects[request.url]) {
+				response.writeHead(302, { Location: redirects[request.url] });
+			} else if (request.url === "/frame") {
+				response.writeHead(200);
+			} else {
+				response.writeHead(200, { "X-Frame-Options": "DENY" });
+			}
+			response.end();
+		});
+		await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+		({ port } = server.address());
+	});
+
+	afterEach(async () => {
+		await new Promise((resolve) => server.close(resolve));
+	});
+
+	it("follows public redirects with each connection pinned to the validated IP", async () => {
+		const { helper } = loadNewsfeedNodeHelper();
+		const url = `http://first.test:${port}/public`;
+
+		await helper.checkArticleUrl(url);
+
+		expect(requests).toEqual(["/public", "/final"]);
+		expect(connectorCalls.map(({ hostname }) => hostname)).toEqual(["93.184.216.34", "93.184.216.34"]);
+		expect(connectorCalls.map(({ servername }) => servername)).toEqual(["first.test", "second.test"]);
+		expect(helper.sendSocketNotification).toHaveBeenCalledWith("ARTICLE_URL_STATUS", { url, canFrame: false });
+	});
+
+	it("allows framing when a public redirect target has no framing restrictions", async () => {
+		const { helper } = loadNewsfeedNodeHelper();
+		const url = `http://first.test:${port}/public-frame`;
+
+		await helper.checkArticleUrl(url);
+
+		expect(requests).toEqual(["/public-frame", "/frame"]);
+		expect(helper.sendSocketNotification).toHaveBeenCalledWith("ARTICLE_URL_STATUS", { url, canFrame: true });
+	});
+
+	it.each(["ipv4", "ipv6", "link-local", "compatible", "private-dns"])("blocks redirects to %s", async (target) => {
+		const { helper } = loadNewsfeedNodeHelper();
+		const url = `http://first.test:${port}/${target}`;
+
+		await helper.checkArticleUrl(url);
+
+		expect(requests).toEqual([`/${target}`]);
+		expect(connectorCalls).toHaveLength(1);
+		expect(helper.sendSocketNotification).toHaveBeenCalledWith("ARTICLE_URL_STATUS", { url, canFrame: false });
+	});
+
+	it.each(["127.0.0.1", "[::1]", "[::7f00:1]", "169.254.169.254", "internal.test"])("blocks direct requests to %s", async (hostname) => {
+		const { helper } = loadNewsfeedNodeHelper();
+		const url = `http://${hostname}:${port}/internal`;
+
+		await helper.checkArticleUrl(url);
+
+		expect(requests).toEqual([]);
+		expect(connectorCalls).toEqual([]);
+		expect(helper.sendSocketNotification).toHaveBeenCalledWith("ARTICLE_URL_STATUS", { url, canFrame: false });
 	});
 });
