@@ -1,7 +1,9 @@
 {
 	"extends": "./jsconfig.json",
 	"compilerOptions": {
-		"checkJs": true
+		"allowUmdGlobalAccess": true,
+		"checkJs": true,
+		"types": ["moment-timezone"]
 	},
-	"files": ["module-types.ts", "js/animateCSS.js"]
+	"files": ["module-types.ts", "js/animateCSS.js", "defaultmodules/utils.mjs"]
 }
