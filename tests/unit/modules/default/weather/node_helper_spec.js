@@ -8,7 +8,7 @@ vi.mock("node_helper", () => ({
 }));
 
 vi.mock("logger", () => ({
-	default: { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
+	default: { log: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }));
 
 const originalConfig = global.config;

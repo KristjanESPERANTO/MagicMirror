@@ -21,11 +21,11 @@ export default NodeHelper.create({
 				Log.warn(`Cannot match INIT_WEATHER instance ${payload}`);
 				return;
 			}
-			Log.log(`Received INIT_WEATHER for instance ${payload}`);
+			Log.debug(`Received INIT_WEATHER for instance ${payload}`);
 			await this.initWeatherProvider(config);
 		} else if (notification === "STOP_WEATHER" && typeof payload === "string") {
 			if (!this.getConfiguredWeather(payload)) return;
-			Log.log(`Received STOP_WEATHER for instance ${payload}`);
+			Log.debug(`Received STOP_WEATHER for instance ${payload}`);
 			this.stopWeatherProvider(payload);
 		}
 	},
@@ -59,10 +59,10 @@ export default NodeHelper.create({
 		const identifier = typeof config.weatherProvider === "string" ? config.weatherProvider.toLowerCase() : "";
 		const instanceId = config.instanceId;
 
-		Log.log(`Attempting to initialize provider ${identifier} for instance ${instanceId}`);
+		Log.debug(`Attempting to initialize provider ${identifier} for instance ${instanceId}`);
 
 		if (this.providers[instanceId]) {
-			Log.log(`Weather provider ${identifier} already initialized for instance ${instanceId}, re-sending WEATHER_INITIALIZED`);
+			Log.debug(`Weather provider ${identifier} already initialized for instance ${instanceId}, re-sending WEATHER_INITIALIZED`);
 			// Client may have restarted (e.g. page reload) - re-send so it recovers location name
 			this.sendSocketNotification("WEATHER_INITIALIZED", {
 				instanceId,
@@ -83,7 +83,7 @@ export default NodeHelper.create({
 			}
 
 			// Dynamically load the provider module
-			Log.log(`Loading provider from: ${providerPath}`);
+			Log.debug(`Loading provider from: ${providerPath}`);
 			const { default: ProviderClass } = await import(pathToFileURL(providerPath).href);
 
 			// Create provider instance
@@ -118,7 +118,7 @@ export default NodeHelper.create({
 			// Start periodic fetching
 			provider.start(config.initialLoadDelay);
 
-			Log.log(`Weather provider ${identifier} initialized for instance ${instanceId}`);
+			Log.debug(`Weather provider ${identifier} initialized for instance ${instanceId}`);
 		} catch (error) {
 			Log.error(`Failed to initialize weather provider ${identifier}:`, error);
 			this.sendSocketNotification("WEATHER_ERROR", {
